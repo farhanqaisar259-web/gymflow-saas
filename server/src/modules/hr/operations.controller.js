@@ -1,0 +1,26 @@
+const {sendData}=require("../../shared/responses");const s=require("./operations.service");
+const ctx=(req)=>({organizationId:req.organization.id,actorUserId:req.user.id,requestId:req.res.locals.requestId});
+module.exports={
+ employees:async(req,res)=>sendData(res,await s.listEmployees({organizationId:req.organization.id,query:req.query})),
+ employee:async(req,res)=>sendData(res,await s.getEmployee({organizationId:req.organization.id,employeeId:req.params.employeeId})),
+ updateEmployee:async(req,res)=>sendData(res,await s.updateEmployee({...ctx(req),employeeId:req.params.employeeId,data:req.body})),
+ catalog:async(req,res)=>sendData(res,await s.listCatalog({organizationId:req.organization.id,kind:req.params.kind})),
+ createCatalog:async(req,res)=>sendData(res,await s.createCatalog({organizationId:req.organization.id,kind:req.params.kind,data:req.body}),201),
+ checkIn:async(req,res)=>sendData(res,await s.attendanceCheckIn({...ctx(req),employeeId:req.params.employeeId,data:req.body}),201),
+ checkOut:async(req,res)=>sendData(res,await s.attendanceCheckOut({...ctx(req),attendanceId:req.params.attendanceId,data:req.body})),
+ leave:async(req,res)=>sendData(res,await s.submitLeave({...ctx(req),employeeId:req.params.employeeId,data:req.body}),201),
+ reviewLeave:async(req,res)=>sendData(res,await s.reviewLeave({...ctx(req),leaveId:req.params.leaveId,data:req.body})),
+ task:async(req,res)=>sendData(res,await s.createTask({...ctx(req),data:req.body}),201),
+ updateTask:async(req,res)=>sendData(res,await s.updateTask({organizationId:req.organization.id,taskId:req.params.taskId,data:req.body})),
+ payroll:async(req,res)=>sendData(res,await s.calculatePayroll({...ctx(req),employeeId:req.params.employeeId,data:req.body}),201),
+ approvePayroll:async(req,res)=>sendData(res,await s.approvePayroll({...ctx(req),payrollId:req.params.payrollId,data:{...req.body,idempotencyKey:req.get("idempotency-key")}})),
+ listRecords:async(req,res)=>sendData(res,await s.listRecords({organizationId:req.organization.id,type:req.params.type,query:req.query})),
+ correctAttendance:async(req,res)=>sendData(res,await s.correctAttendance({...ctx(req),attendanceId:req.params.attendanceId,data:req.body})),
+ cancelLeave:async(req,res)=>sendData(res,await s.cancelLeave({...ctx(req),leaveId:req.params.leaveId})),
+ payPayroll:async(req,res)=>sendData(res,await s.payPayroll({...ctx(req),payrollId:req.params.payrollId,data:{...req.body,idempotencyKey:req.get("idempotency-key")}})),
+ requestLoan:async(req,res)=>sendData(res,await s.requestLoan({...ctx(req),employeeId:req.params.employeeId,data:req.body}),201),
+ reviewLoan:async(req,res)=>sendData(res,await s.reviewLoan({...ctx(req),loanId:req.params.loanId,data:req.body})),
+ disburseLoan:async(req,res)=>sendData(res,await s.disburseLoan({...ctx(req),loanId:req.params.loanId,data:{...req.body,idempotencyKey:req.get("idempotency-key")}})),
+ repayLoan:async(req,res)=>sendData(res,await s.repayLoan({...ctx(req),loanId:req.params.loanId,data:{...req.body,idempotencyKey:req.get("idempotency-key")||req.body.idempotencyKey}}),201),
+ reversePayroll:async(req,res)=>sendData(res,await s.reversePayroll({...ctx(req),payrollId:req.params.payrollId,data:{...req.body,idempotencyKey:req.get("idempotency-key")||req.body.idempotencyKey}})),
+};

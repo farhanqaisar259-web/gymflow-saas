@@ -1,0 +1,10 @@
+const express=require("express"),authenticate=require("../../middleware/authenticate"),csrf=require("../../middleware/csrf"),permit=require("../../middleware/require-permission"),s=require("./trainers.service"),{sendData}=require("../../shared/responses");const r=express.Router();r.use(authenticate);
+r.get("/",permit("trainers.read"),async(q,p)=>sendData(p,await s.list({organizationId:q.organization.id})));
+r.post("/",csrf,permit("trainers.manage"),async(q,p)=>sendData(p,await s.create({organizationId:q.organization.id,actorUserId:q.user.id,data:q.body,requestId:p.locals.requestId}),201));
+r.patch("/:trainerId",csrf,permit("trainers.manage"),async(q,p)=>sendData(p,await s.update({organizationId:q.organization.id,trainerId:q.params.trainerId,actorUserId:q.user.id,data:q.body,requestId:p.locals.requestId})));
+r.post("/:trainerId/availability",csrf,permit("trainers.manage"),async(q,p)=>sendData(p,await s.availability({organizationId:q.organization.id,trainerId:q.params.trainerId,data:q.body}),201));
+r.patch("/:trainerId/availability/:availabilityId",csrf,permit("trainers.manage"),async(q,p)=>sendData(p,await s.updateAvailability({organizationId:q.organization.id,trainerId:q.params.trainerId,availabilityId:q.params.availabilityId,data:q.body})));
+r.post("/:trainerId/assignments",csrf,permit("trainers.manage"),async(q,p)=>sendData(p,await s.assign({organizationId:q.organization.id,trainerId:q.params.trainerId,actorUserId:q.user.id,data:q.body,requestId:p.locals.requestId}),201));
+r.get("/assignments/history",permit("trainers.read"),async(q,p)=>sendData(p,await s.assignments({organizationId:q.organization.id,trainerId:q.query.trainerId,memberId:q.query.memberId})));
+r.post("/assignments/:assignmentId/end",csrf,permit("trainers.manage"),async(q,p)=>sendData(p,await s.endAssignment({organizationId:q.organization.id,assignmentId:q.params.assignmentId,actorUserId:q.user.id,data:q.body,requestId:p.locals.requestId})));
+module.exports=r;

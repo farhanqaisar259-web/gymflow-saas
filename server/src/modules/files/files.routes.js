@@ -1,0 +1,13 @@
+const express=require("express"),auth=require("../../middleware/authenticate"),csrf=require("../../middleware/csrf"),permit=require("../../middleware/require-permission"),s=require("./files.service"),{sendData}=require("../../shared/responses");const r=express.Router(),call=(fn,status=200)=>async(q,p)=>sendData(p,await fn(q,p),status);r.use(auth);
+r.get("/",permit("files.read"),call(q=>s.list({organizationId:q.organization.id,folderId:q.query.folderId||null,search:q.query.search||""})));
+r.get("/search",permit("files.read"),call(q=>s.search({organizationId:q.organization.id,query:q.query.q})));
+r.post("/folders",csrf,permit("files.manage"),call((q,p)=>s.createFolder({organizationId:q.organization.id,actorUserId:q.user.id,data:q.body,requestId:p.locals.requestId}),201));
+r.patch("/folders/:id",csrf,permit("files.manage"),call((q,p)=>s.updateFolder({organizationId:q.organization.id,id:q.params.id,actorUserId:q.user.id,data:q.body,requestId:p.locals.requestId})));
+r.delete("/folders/:id",csrf,permit("files.manage"),call((q,p)=>s.folderLifecycle({organizationId:q.organization.id,id:q.params.id,actorUserId:q.user.id,requestId:p.locals.requestId})));
+r.post("/folders/:id/restore",csrf,permit("files.manage"),call((q,p)=>s.folderLifecycle({organizationId:q.organization.id,id:q.params.id,actorUserId:q.user.id,restore:true,requestId:p.locals.requestId})));
+r.post("/upload",csrf,permit("files.manage"),call((q,p)=>s.upload({organizationId:q.organization.id,actorUserId:q.user.id,data:q.body,requestId:p.locals.requestId}),201));
+r.get("/:id/download",permit("files.read"),async(q,p)=>{const x=await s.get({organizationId:q.organization.id,id:q.params.id,permissions:q.permissions});p.set("Content-Type",x.file.mime_type);p.set("Content-Disposition",`attachment; filename*=UTF-8''${encodeURIComponent(x.file.original_name)}`);p.set("Content-Length",String(x.bytes.length));p.send(x.bytes)});
+r.patch("/:id",csrf,permit("files.manage"),call((q,p)=>s.update({organizationId:q.organization.id,id:q.params.id,actorUserId:q.user.id,data:q.body,requestId:p.locals.requestId})));
+r.delete("/:id",csrf,permit("files.manage"),call((q,p)=>s.trash({organizationId:q.organization.id,id:q.params.id,actorUserId:q.user.id,requestId:p.locals.requestId})));
+r.post("/:id/restore",csrf,permit("files.manage"),call((q,p)=>s.trash({organizationId:q.organization.id,id:q.params.id,actorUserId:q.user.id,restore:true,requestId:p.locals.requestId})));
+r.post("/:id/attachments",csrf,permit("files.manage"),call((q,p)=>s.attach({organizationId:q.organization.id,id:q.params.id,actorUserId:q.user.id,data:q.body,requestId:p.locals.requestId}),201));module.exports=r;

@@ -1,0 +1,14 @@
+const express=require("express");
+const auth=require("../../middleware/authenticate");
+const requireOrganization=require("../../middleware/require-organization");
+const csrf=require("../../middleware/csrf");
+const service=require("./messages.service");
+const {sendData}=require("../../shared/responses");
+const router=express.Router();router.use(auth,requireOrganization);
+router.get("/people",async(req,res)=>sendData(res,await service.listPeople({organizationId:req.organization.id,userId:req.user.id,search:req.query.search})));
+router.get("/threads",async(req,res)=>sendData(res,await service.listThreads({organizationId:req.organization.id,userId:req.user.id})));
+router.post("/threads",csrf,async(req,res)=>sendData(res,await service.createThread({organizationId:req.organization.id,userId:req.user.id,data:req.body,requestId:res.locals.requestId}),201));
+router.get("/threads/:threadId",async(req,res)=>sendData(res,await service.getMessages({organizationId:req.organization.id,userId:req.user.id,threadId:req.params.threadId})));
+router.post("/threads/:threadId/messages",csrf,async(req,res)=>sendData(res,await service.send({organizationId:req.organization.id,userId:req.user.id,threadId:req.params.threadId,data:req.body,requestId:res.locals.requestId}),201));
+router.post("/threads/:threadId/read",csrf,async(req,res)=>sendData(res,await service.markRead({organizationId:req.organization.id,userId:req.user.id,threadId:req.params.threadId})));
+module.exports=router;

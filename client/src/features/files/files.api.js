@@ -1,0 +1,10 @@
+import { apiRequest, apiDownload } from "../../api/client.js";
+export const listFiles = (organizationId, folderId = "") => apiRequest(`/files${folderId ? `?folderId=${encodeURIComponent(folderId)}` : ""}`, { organizationId });
+export const searchFiles = (organizationId, query) => apiRequest(`/files/search?q=${encodeURIComponent(query)}`, { organizationId });
+export const createFolder = (organizationId, body) => apiRequest("/files/folders", { method: "POST", organizationId, body });
+export const updateFolder = (organizationId, id, body) => apiRequest(`/files/folders/${id}`, { method: "PATCH", organizationId, body });
+export const trashFolder = (organizationId, id) => apiRequest(`/files/folders/${id}`, { method: "DELETE", organizationId });
+export const uploadFile = (organizationId, body) => apiRequest("/files/upload", { method: "POST", organizationId, body });
+export const updateFile = (organizationId, id, body) => apiRequest(`/files/${id}`, { method: "PATCH", organizationId, body });
+export const downloadFile = (organizationId, id) => apiDownload(`/files/${id}/download`, { organizationId });
+export const trashFile = (organizationId, id) => apiRequest(`/files/${id}`, { method: "DELETE", organizationId });

@@ -1,0 +1,19 @@
+# Dependencies and generated artifacts
+node_modules/
+client/dist/
+
+# Local environment and secrets
+.local-backups/
+.env
+.env.*
+!.env.example
+server/.env
+client/.env
+
+# Logs and local tooling
+*.log
+npm-debug.log*
+.DS_Store
+.idea/
+.vscode/
+
