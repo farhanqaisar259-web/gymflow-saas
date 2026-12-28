@@ -2,6 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const pool = require("../../db/pool");
 const { AppError } = require("../../shared/errors");
+const { composeSemanticReply } = require("./ai.local.vocab");
 
 const LOCAL_MODELS = Object.freeze(["gymflow-brain-v1"]);
 const TRAINING_FILE = path.join(__dirname, "../../../storage/ai-brain-training.json");
@@ -673,6 +674,10 @@ function matchTrainedIntent(raw, norm, ctx, instructions) {
   if (bestIntent.score >= 0.4 && bestIntent.intent) {
     return pickRandom(bestIntent.intent.replies);
   }
+
+  // 6.5 Compositional Roman Urdu + English Vocabulary Brain
+  const semantic = composeSemanticReply(norm, ctx.userName);
+  if (semantic) return semantic;
 
   // 7. Conversational follow-ups
   if (/^(aur|aur batao|detail|explain|example|kyun|kaise|acha phir|phir|haan|ji|bilkul|sahi|ok|okay)\b/.test(norm) && ctx.lastAssistant) {
