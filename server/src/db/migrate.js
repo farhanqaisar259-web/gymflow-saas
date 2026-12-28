@@ -43,11 +43,25 @@ function tidbSafeClient(client) {
   };
 }
 
+async function isIntegerSchema(client) {
+  const res = await client.query(
+    `SELECT DATA_TYPE AS dataType FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'organizations' AND COLUMN_NAME = 'id' LIMIT 1`
+  );
+  return String(res.rows[0]?.dataType || "").toLowerCase().includes("int");
+}
+
 async function migrateUp(client) {
   const safeClient = tidbSafeClient(client);
   const applied = new Set((await appliedMigrations(client)).map((row) => row.filename));
+  const intSchema = await isIntegerSchema(client);
   for (const filename of migrationFiles()) {
     if (applied.has(filename)) continue;
+    if (intSchema && filename >= "003_" && filename < "021_") {
+      await client.query("INSERT INTO schema_migrations (filename) VALUES (?)", [filename]);
+      process.stdout.write(`Skipped legacy ${filename} (included in 001_mysql_schema.js)\n`);
+      continue;
+    }
     const migration = require(path.join(migrationsDirectory, filename));
     await client.beginTransaction();
     try {
