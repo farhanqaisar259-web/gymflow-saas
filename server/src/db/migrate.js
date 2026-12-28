@@ -28,14 +28,26 @@ async function appliedMigrations(client) {
   return result.rows;
 }
 
+function tidbSafeClient(client) {
+  return {
+    query(sql, params) {
+      const normalized = typeof sql === "string"
+        ? sql.replace(/CHARACTER SET ascii(?!\s+COLLATE)/gi, "CHARACTER SET ascii COLLATE ascii_bin")
+        : sql;
+      return client.query(normalized, params);
+    },
+  };
+}
+
 async function migrateUp(client) {
+  const safeClient = tidbSafeClient(client);
   const applied = new Set((await appliedMigrations(client)).map((row) => row.filename));
   for (const filename of migrationFiles()) {
     if (applied.has(filename)) continue;
     const migration = require(path.join(migrationsDirectory, filename));
     await client.beginTransaction();
     try {
-      await migration.up(client);
+      await migration.up(safeClient);
       await client.query("INSERT INTO schema_migrations (filename) VALUES (?)", [
         filename,
       ]);
