@@ -6,7 +6,7 @@ function cookieOptions({ httpOnly }) {
   return {
     httpOnly,
     secure: config.isProduction,
-    sameSite: "lax",
+    sameSite: process.env.COOKIE_SAMESITE || "lax",
     path: "/",
     maxAge: config.session.ttlHours * 60 * 60 * 1000,
   };
