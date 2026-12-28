@@ -7,7 +7,7 @@ const CONCEPT_LEXICON = {
   NEGATION: ["nahi", "na", "mat", "bina", "without", "never", "not", "no", "cant", "nope"],
   INTENSE: ["bohat", "bahut", "zyada", "kaafi", "bilkul", "extremely", "very", "too", "super"],
   GOOD: ["acha", "achha", "behtareen", "mast", "zabardast", "kamaal", "fit", "khush", "happy", "great", "good", "nice", "best", "awesome", "cool", "love", "pyar", "pasand"],
-  BAD: ["bura", "kharab", "bekar", "bakwas", "mushkil", "ghalat", "sad", "udas", "udaas", "bad", "worst", "hate", "nafrat", "tension", "pareshan", "stress", "dard", "pain"],
+  BAD: ["bura", "kharab", "bekar", "bakwas", "mushkil", "ghalat", "sad", "udas", "udaas", "bad", "worst", "hate", "nafrat", "tension", "pareshan", "stress", "dard", "pain", "larai", "jhagra", "fight"],
   HEALTH_PAIN: ["sar", "sir", "headache", "bukhar", "fever", "zukam", "khansi", "pet", "kamar", "back", "body", "sehat", "health", "bimar", "sick", "doctor", "dawai", "medicine", "chot", "injury"],
   SLEEP_REST: ["neend", "sona", "so", "uthna", "subah", "raat", "thakan", "thak", "tired", "sleep", "rest", "aaram", "susti", "lazy"],
   FOOD_DRINK: ["khana", "khao", "bhook", "bhuk", "roti", "chawal", "biryani", "chai", "coffee", "paani", "doodh", "breakfast", "lunch", "dinner", "nashta", "meetha", "fruit", "protein", "eggs", "chicken"],
@@ -177,4 +177,4 @@ function composeSemanticReply(norm, userName = "") {
   return null;
 }
 
-module.exports = { composeSemanticReply };
+module.exports = { composeSemanticReply, lookupMeaning };

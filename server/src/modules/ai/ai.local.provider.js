@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const pool = require("../../db/pool");
 const { AppError } = require("../../shared/errors");
-const { composeSemanticReply } = require("./ai.local.vocab");
+const { composeSemanticReply, lookupMeaning } = require("./ai.local.vocab");
 
 const LOCAL_MODELS = Object.freeze(["gymflow-brain-v1"]);
 const TRAINING_FILE = path.join(__dirname, "../../../storage/ai-brain-training.json");
@@ -639,6 +639,10 @@ function matchTrainedIntent(raw, norm, ctx, instructions) {
       : "Abhi koi personal memory saved nahi hai.";
   }
 
+  // 3.5 Dictionary meaning lookup before fuzzy intents
+  const dictReply = lookupMeaning(norm);
+  if (dictReply) return dictReply;
+
   // 4. Quick feeling / emotion detector for natural human empathy
   if (/\b(mood)\b/.test(norm) && /\b(nahi|kharab|off|bura|sad|down|set nahi)\b/.test(norm)) {
     const moodIntent = INTENTS.find((i) => i.id === "mood_bad");
@@ -671,7 +675,7 @@ function matchTrainedIntent(raw, norm, ctx, instructions) {
       }
     }
   }
-  if (bestIntent.score >= 0.4 && bestIntent.intent) {
+  if (bestIntent.score >= 0.58 && bestIntent.intent) {
     return pickRandom(bestIntent.intent.replies);
   }
 
