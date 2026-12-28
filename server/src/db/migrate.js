@@ -36,6 +36,7 @@ function tidbSafeClient(client) {
           .replace(/CHARACTER\s+SET\s+ascii(\s+COLLATE\s+\w+)?/gi, "CHARACTER SET utf8mb4")
           .replace(/CHARSET\s*=\s*ascii/gi, "CHARSET=utf8mb4")
           .replace(/ascii_general_ci/gi, "utf8mb4_unicode_ci")
+          .replace(/NULLIF\s*\(\s*`?cancelled_at`?\s+IS\s+NULL\s*,\s*0\s*\)/gi, "CASE WHEN cancelled_at IS NULL THEN 1 ELSE NULL END")
         : sql;
       return client.query(normalized, params);
     },
