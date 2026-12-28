@@ -1,5 +1,5 @@
 async function up(db) {
-  const [col] = await db.query(
+  const { rows: col } = await db.query(
     "SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='gym_members' AND COLUMN_NAME='user_id'"
   );
   if (!col.length) {
