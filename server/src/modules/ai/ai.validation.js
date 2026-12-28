@@ -85,7 +85,7 @@ function validateMessage(req) {
     fields.agentMode = ["Agent mode must be a boolean."];
   }
   const provider = body.provider === undefined ? undefined : body.provider;
-  if (provider !== undefined && !["openai", "gemini", "local"].includes(provider)) {
+  if (provider !== undefined && !["auto", "openai", "gemini", "groq", "local"].includes(provider)) {
     fields.provider = ["Choose a supported AI provider."];
   }
   const model = body.model === undefined ? undefined : body.model;

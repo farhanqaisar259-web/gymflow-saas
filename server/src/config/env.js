@@ -68,10 +68,10 @@ function buildConfig(environment) {
   if (environment.DB_SSL_CA_FILE && !databaseTls) throw new Error("DB_SSL_CA_FILE requires DB_SSL=true");
   if (isProduction && !environment.DB_PASSWORD) throw new Error("DB_PASSWORD is required in production");
   const aiProvider = (environment.AI_PROVIDER ||
-    (environment.GEMINI_API_KEY || environment.google_gemini_api ? "gemini" : "openai"))
+    (environment.GEMINI_API_KEY || environment.google_gemini_api || environment.GROQ_API_KEY ? "auto" : "local"))
     .trim().toLowerCase();
-  if (!["openai", "gemini", "local"].includes(aiProvider)) {
-    throw new Error("AI_PROVIDER must be openai, gemini, or local");
+  if (!["openai", "gemini", "groq", "local", "auto"].includes(aiProvider)) {
+    throw new Error("AI_PROVIDER must be auto, openai, gemini, groq, or local");
   }
   const trustProxyHops = environment.TRUST_PROXY_HOPS
     ? positiveInteger(environment, "TRUST_PROXY_HOPS", undefined, 10)
@@ -93,6 +93,8 @@ function buildConfig(environment) {
       model: modelIdentifier(environment, "OPENAI_MODEL", "gpt-6-astra"),
       geminiApiKey: (environment.GEMINI_API_KEY || environment.google_gemini_api || "").trim(),
       geminiModel: modelIdentifier(environment, "GEMINI_MODEL", "gemini-3.8-flash"),
+      groqApiKey: (environment.GROQ_API_KEY || "").trim(),
+      groqModel: modelIdentifier(environment, "GROQ_MODEL", "llama-3.3-70b-versatile"),
       geminiLiveModel: modelIdentifier(environment, "GEMINI_LIVE_MODEL", "gemini-3.8-live"),
       geminiLiveVoice: modelIdentifier(environment, "GEMINI_LIVE_VOICE", "Aoede"),
       geminiMaxOutputTokens: positiveInteger(environment, "GEMINI_MAX_OUTPUT_TOKENS", 4096, 65536),

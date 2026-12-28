@@ -5,20 +5,27 @@ const { actionService } = require("./ai.actions");
 const { openEventStream, writeEvent, publicStreamError } = require("./ai.stream");
 const config = require("../../config/env");
 const { GEMINI_MODELS } = require("./ai.gemini.provider");
+const { GROQ_MODELS } = require("./ai.groq.provider");
 const { LOCAL_MODELS } = require("./ai.local.provider");
+const { getQuotaSnapshot } = require("./ai.quota");
 
 function listProviders(_req, res) {
-  const isLocal = config.ai.provider === "local";
+  const quota = getQuotaSnapshot();
   return sendData(res, {
     defaultProvider: config.ai.provider,
     providers: [
-      { id: "local", label: "GymFlow Local Brain", configured: true,
-        models: LOCAL_MODELS },
-      { id: "openai", label: "OpenAI", configured: !isLocal && Boolean(config.ai.apiKey),
-        models: [config.ai.model] },
-      { id: "gemini", label: "Google Gemini", configured: !isLocal && Boolean(config.ai.geminiApiKey),
+      { id: "auto", label: "Auto (Gemini → Groq → Local)", configured: true,
+        models: ["auto-smart"] },
+      { id: "gemini", label: `Google Gemini (${quota.gemini.remainingPct}% left)`, configured: Boolean(config.ai.geminiApiKey),
         models: GEMINI_MODELS },
+      { id: "groq", label: `Groq Fast LLM (${quota.groq.remainingPct}% left)`, configured: Boolean(config.ai.groqApiKey),
+        models: GROQ_MODELS },
+      { id: "local", label: "GymFlow Local Brain (100% Free)", configured: true,
+        models: LOCAL_MODELS },
+      { id: "openai", label: "OpenAI", configured: Boolean(config.ai.apiKey),
+        models: [config.ai.model] },
     ],
+    quota,
     contextMessages: config.ai.contextMessageLimit,
   });
 }

@@ -12,10 +12,123 @@ const { imageMetadata } = require("./ai.images");
 const { videoMetadata } = require("./ai.videos");
 const config = require("../../config/env");
 const { createGeminiProvider } = require("./ai.gemini.provider");
+const { createGroqProvider } = require("./ai.groq.provider");
 const { createLocalProvider } = require("./ai.local.provider");
+const quota = require("./ai.quota");
 
 const geminiProvider = createGeminiProvider();
+const groqProvider = createGroqProvider();
 const localProvider = createLocalProvider();
+
+function isFallbackableError(error) {
+  return Boolean(error) && error?.code !== "AI_ABORTED";
+}
+
+function buildChain(aiProvider, preferredProvider, model) {
+  const candidates = [];
+  const addGemini = (m) => {
+    if (config.ai.geminiApiKey && quota.isAvailable("gemini")) {
+      const selectedModel = m || config.ai.geminiModel;
+      candidates.push({
+        id: "gemini",
+        generateReply: (args) => aiProvider.generateGeminiReply({ ...args, model: selectedModel }),
+        streamReply: (args) => aiProvider.streamGeminiReply({ ...args, model: selectedModel }),
+        createAgentResponse: (args) => aiProvider.createGeminiAgentResponse({ ...args, model: selectedModel }),
+      });
+    }
+  };
+  const addGroq = (m) => {
+    if (config.ai.groqApiKey && quota.isAvailable("groq")) {
+      const selectedModel = m || config.ai.groqModel;
+      candidates.push({
+        id: "groq",
+        generateReply: (args) => groqProvider.generateReply({ ...args, model: selectedModel }),
+        streamReply: (args) => groqProvider.streamReply({ ...args, model: selectedModel }),
+        createAgentResponse: (args) => groqProvider.createAgentResponse({ ...args, model: selectedModel }),
+      });
+    }
+  };
+  const addLocal = (m) => {
+    const selectedModel = m || "gymflow-brain-v1";
+    candidates.push({
+      id: "local",
+      generateReply: (args) => localProvider.generateReply({ ...args, model: selectedModel }),
+      streamReply: (args) => localProvider.streamReply({ ...args, model: selectedModel }),
+      createAgentResponse: (args) => localProvider.createAgentResponse({ ...args, model: selectedModel }),
+    });
+  };
+
+  if (preferredProvider === "gemini") {
+    addGemini(model);
+    addGroq();
+    addLocal();
+  } else if (preferredProvider === "groq") {
+    addGroq(model);
+    addLocal();
+  } else {
+    addGemini();
+    addGroq();
+    addLocal();
+  }
+  return candidates;
+}
+
+function makeResilientProvider(aiProvider, preferredProvider, model) {
+  return {
+    async generateReply(args) {
+      const chain = buildChain(aiProvider, preferredProvider, model);
+      let lastError;
+      for (const candidate of chain) {
+        try {
+          const result = await candidate.generateReply(args);
+          quota.recordSuccess(candidate.id);
+          return result;
+        } catch (err) {
+          lastError = err;
+          if (!isFallbackableError(err)) throw err;
+          quota.recordLimitHit(candidate.id);
+        }
+      }
+      throw lastError;
+    },
+    async *streamReply(args) {
+      const chain = buildChain(aiProvider, preferredProvider, model);
+      let lastError;
+      for (const candidate of chain) {
+        let emittedDelta = false;
+        try {
+          for await (const ev of candidate.streamReply(args)) {
+            if (ev?.type === "delta") emittedDelta = true;
+            yield ev;
+          }
+          quota.recordSuccess(candidate.id);
+          return;
+        } catch (err) {
+          lastError = err;
+          if (args.signal?.aborted || err?.code === "AI_ABORTED" || emittedDelta) throw err;
+          quota.recordLimitHit(candidate.id);
+        }
+      }
+      throw lastError;
+    },
+    async createAgentResponse(args) {
+      const chain = buildChain(aiProvider, preferredProvider, model);
+      let lastError;
+      for (const candidate of chain) {
+        try {
+          const result = await candidate.createAgentResponse(args);
+          quota.recordSuccess(candidate.id);
+          return result;
+        } catch (err) {
+          lastError = err;
+          if (!isFallbackableError(err)) throw err;
+          quota.recordLimitHit(candidate.id);
+        }
+      }
+      throw lastError;
+    },
+  };
+}
 
 function selectProvider(aiProvider, providerName, model) {
   if (providerName === "local") {
@@ -23,10 +136,13 @@ function selectProvider(aiProvider, providerName, model) {
     if (!localProvider.isSupportedModel(selectedModel)) throw new AppError({ status: 400,
       code: "AI_MODEL_UNSUPPORTED", message: "Choose a supported local model." });
     return {
-      generateReply: (args) => localProvider.generateReply({ ...args, model: selectedModel }),
-      streamReply: (args) => localProvider.streamReply({ ...args, model: selectedModel }),
-      createAgentResponse: (args) => localProvider.createAgentResponse({ ...args, model: selectedModel }),
+      generateReply: (args) => { quota.recordSuccess("local"); return localProvider.generateReply({ ...args, model: selectedModel }); },
+      streamReply: (args) => { quota.recordSuccess("local"); return localProvider.streamReply({ ...args, model: selectedModel }); },
+      createAgentResponse: (args) => { quota.recordSuccess("local"); return localProvider.createAgentResponse({ ...args, model: selectedModel }); },
     };
+  }
+  if (providerName === "auto") {
+    return makeResilientProvider(aiProvider, "auto");
   }
   if (providerName === "gemini") {
     if (!config.ai.geminiApiKey) throw new AppError({ status: 503,
@@ -34,11 +150,15 @@ function selectProvider(aiProvider, providerName, model) {
     const selectedModel = model || config.ai.geminiModel;
     if (!geminiProvider.isSupportedModel(selectedModel)) throw new AppError({ status: 400,
       code: "AI_MODEL_UNSUPPORTED", message: "Choose a supported Gemini model." });
-    return {
-      generateReply: (args) => aiProvider.generateGeminiReply({ ...args, model: selectedModel }),
-      streamReply: (args) => aiProvider.streamGeminiReply({ ...args, model: selectedModel }),
-      createAgentResponse: (args) => aiProvider.createGeminiAgentResponse({ ...args, model: selectedModel }),
-    };
+    return makeResilientProvider(aiProvider, "gemini", selectedModel);
+  }
+  if (providerName === "groq") {
+    if (!config.ai.groqApiKey) throw new AppError({ status: 503,
+      code: "AI_UNAVAILABLE", message: "Groq AI is not configured on the server." });
+    const selectedModel = model || config.ai.groqModel;
+    if (!groqProvider.isSupportedModel(selectedModel)) throw new AppError({ status: 400,
+      code: "AI_MODEL_UNSUPPORTED", message: "Choose a supported Groq model." });
+    return makeResilientProvider(aiProvider, "groq", selectedModel);
   }
   if (providerName !== "openai") throw new AppError({ status: 400,
     code: "AI_PROVIDER_UNSUPPORTED", message: "Choose a supported AI provider." });

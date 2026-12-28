@@ -258,6 +258,7 @@ function PersonalAiPage() {
   const [memoryOpen, setMemoryOpen] = useState(false);
   const [agentMode, setAgentMode] = useState(false);
   const [providerOptions, setProviderOptions] = useState([]);
+  const [providerQuota, setProviderQuota] = useState(null);
   const [providerOrganizationId, setProviderOrganizationId] = useState("");
   const [selectedModel, setSelectedModel] = useState({ provider: "local", model: "gymflow-brain-v1" });
   const conversationRequestRef = useRef(0);
@@ -315,6 +316,10 @@ function PersonalAiPage() {
       if (requestVersion !== conversationRequestRef.current) return;
       setMessages(result.messages);
       setConversations((current) => upsertAiConversation(current, result.conversation));
+      getAiProviders(activeOrganizationId).then((info) => {
+        if (info?.providers) setProviderOptions(info.providers);
+        if (info?.quota) setProviderQuota(info.quota);
+      }).catch(() => {});
     } catch (requestError) {
       if (requestVersion === conversationRequestRef.current) {
         setConversationError(requestError.message);
@@ -385,6 +390,7 @@ function PersonalAiPage() {
     getAiProviders(activeOrganizationId).then((result) => {
       if (!active) return;
       setProviderOptions(result.providers || []);
+      setProviderQuota(result.quota || null);
       setProviderOrganizationId(activeOrganizationId);
       const storageKey = `gymflow:ai:model:${activeOrganizationId}`;
       let saved;
@@ -516,6 +522,10 @@ function PersonalAiPage() {
         userMessage: { ...result.userMessage, localImages: images, localVideos: videos },
       })));
       setConversations((current) => upsertAiConversation(current, result.conversation));
+      getAiProviders(activeOrganizationId).then((info) => {
+        if (info?.providers) setProviderOptions(info.providers);
+        if (info?.quota) setProviderQuota(info.quota);
+      }).catch(() => {});
     } catch (requestError) {
       const cancelled = requestError?.name === "AbortError";
       const validationDetails = Object.entries(requestError?.fields || {})
@@ -672,6 +682,10 @@ function PersonalAiPage() {
     setMessages((current) => mergeAiExchange(current, exchange));
     void getAiConversation(activeOrganizationId, activeConversationId).then((result) => {
       setConversations((current) => upsertAiConversation(current, result.conversation));
+      getAiProviders(activeOrganizationId).then((info) => {
+        if (info?.providers) setProviderOptions(info.providers);
+        if (info?.quota) setProviderQuota(info.quota);
+      }).catch(() => {});
     }).catch(() => {});
   };
 
@@ -809,7 +823,11 @@ function PersonalAiPage() {
                   </optgroup>
                 ))}
               </select>
-              <small>Voice calls use the selected provider's separately configured Live model.</small>
+              <small>
+                {providerQuota
+                  ? `Quota left — Gemini: ${providerQuota.gemini?.remainingPct ?? 100}% · Groq: ${providerQuota.groq?.remainingPct ?? 100}% · Local: 100%`
+                  : "Auto mode falls back Gemini → Groq → Local Brain."}
+              </small>
             </label>
             <div aria-label="AI capabilities" className="ai-capabilities">
               {AI_CAPABILITIES.map((capability) => (
