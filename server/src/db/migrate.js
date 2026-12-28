@@ -32,7 +32,10 @@ function tidbSafeClient(client) {
   return {
     query(sql, params) {
       const normalized = typeof sql === "string"
-        ? sql.replace(/CHARACTER SET ascii(?!\s+COLLATE)/gi, "CHARACTER SET ascii COLLATE ascii_bin")
+        ? sql
+          .replace(/CHARACTER\s+SET\s+ascii(\s+COLLATE\s+\w+)?/gi, "CHARACTER SET utf8mb4")
+          .replace(/CHARSET\s*=\s*ascii/gi, "CHARSET=utf8mb4")
+          .replace(/ascii_general_ci/gi, "utf8mb4_unicode_ci")
         : sql;
       return client.query(normalized, params);
     },
