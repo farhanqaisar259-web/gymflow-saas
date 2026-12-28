@@ -169,7 +169,15 @@ function getConversationContext(messages = []) {
     }
     if (lastUser && prevUser && lastAssistant) break;
   }
-  return { lastUser, prevUser, lastAssistant };
+  let userName = "";
+  for (const m of messages) {
+    if (m?.role !== "user") continue;
+    const match = String(m.content || "").match(/\b(?:mera naam|my name is|i am|main)\s+([a-zA-Z]{2,20})\b/i);
+    if (match && !/^(theek|fit|sad|happy|tired|bor|bore|yahan|idhar|acha|bura|ek)$/i.test(match[1])) {
+      userName = match[1].charAt(0).toUpperCase() + match[1].slice(1).toLowerCase();
+    }
+  }
+  return { lastUser, prevUser, lastAssistant, userName };
 }
 
 function extractMemoriesFromInstructions(instructions = "") {
@@ -178,6 +186,13 @@ function extractMemoriesFromInstructions(instructions = "") {
 }
 
 function trySafeMath(text) {
+  const pct = text.match(/(\d+(?:\.\d+)?)\s*(?:ka|of)\s*(\d+(?:\.\d+)?)\s*%/i);
+  if (pct) {
+    const base = Number(pct[1]);
+    const rate = Number(pct[2]);
+    const val = (base * rate) / 100;
+    return { expression: `${base} * ${rate}%`, result: Number(val.toFixed(2)) };
+  }
   const cleaned = text
     .replace(/^(what is|calculate|calc|solve|kitna hota hai|batao)\s+/i, "")
     .replace(/[?=]/g, "")
@@ -192,6 +207,28 @@ function trySafeMath(text) {
     }
   } catch {
     return null;
+  }
+  return null;
+}
+
+function tryFitnessCalculator(norm) {
+  const bmiMatch = norm.match(/\bbmi\b.*?(\d{2,3}(?:\.\d+)?)\s*(?:kg)?.*?(\d{3}(?:\.\d+)?)\s*(?:cm)?/i)
+    || norm.match(/weight\s*(\d{2,3}(?:\.\d+)?)\s*(?:kg)?.*?(?:height|lambai)\s*(\d{3}(?:\.\d+)?)/i);
+  if (bmiMatch) {
+    const weight = Number(bmiMatch[1]);
+    const heightM = Number(bmiMatch[2]) / 100;
+    if (weight > 25 && weight < 300 && heightM > 1 && heightM < 2.5) {
+      const bmi = weight / (heightM * heightM);
+      const cat = bmi < 18.5 ? "Underweight" : bmi < 25 ? "Normal / Fit" : bmi < 30 ? "Overweight" : "Obese";
+      return `Aapka BMI **${bmi.toFixed(1)}** banta hai (**${cat}**).\n\n- Daily Protein target: **${Math.round(weight * 1.6)}g – ${Math.round(weight * 2)}g**\n- Daily Paani: **${(weight * 0.035).toFixed(1)} Liters**`;
+    }
+  }
+  const protMatch = norm.match(/(\d{2,3})\s*kg.*?\b(protein|paani|water|calories)\b/i);
+  if (protMatch) {
+    const w = Number(protMatch[1]);
+    if (w > 25 && w < 300) {
+      return `**${w} kg** body weight ke liye:\n- **Protein:** ${Math.round(w * 1.6)}g – ${Math.round(w * 2)}g daily\n- **Paani:** ${(w * 0.035).toFixed(1)} Liters daily\n- **Maintenance Calories:** ~${Math.round(w * 31)} kcal`;
+    }
   }
   return null;
 }
@@ -258,6 +295,86 @@ const INTENTS = [
     replies: [
       "Aaj lagta hai kaafi mehnat kar li bhai! Thoda garam paani ya doodh pi kar aaram se so jao — kal fresh uthoge.",
       "Rest bhi utna hi zaroori hai jitna kaam ya gym. Aaj jaldi so jao yaar, body ko recovery do.",
+    ],
+  },
+  {
+    id: "chai_coffee",
+    phrases: ["chai piyun", "coffee piyun", "chai ya coffee", "chai peete", "tea or coffee", "chai mood"],
+    replies: [
+      "Agar abhi kaam ya workout baaki hai to **black coffee** focus de degi, aur agar bas relax karna hai to ek kadak **garam chai** best hai yaar!",
+      "Chai ka apna hi maza hai bhai! Bas gym diet par ho to cheeni kam rakhna, baaki enjoy karo.",
+    ],
+  },
+  {
+    id: "food_cravings",
+    phrases: ["bhook lagi hai", "kya khaon", "aaj kya khana", "biryani", "burger", "cheat meal", "dinner idea", "lunch idea"],
+    replies: [
+      "Agar healthy rakhna hai to **chicken tikka + salad/roti** ya **ande + oats** best hain — aur agar aaj cheat meal ka mood hai to biryani/burger enjoy kar lo, kal gym mein burn kar denge!",
+      "Yaar bhook lagi ho to high-protein kuch khao: grilled chicken, daal chawal with dahi, ya peanut butter toast. Waise dil kis cheez ka kar raha hai?",
+    ],
+  },
+  {
+    id: "bored_weekend",
+    phrases: ["bor ho raha hoon", "bore ho raha", "kya karoon", "time pass", "weekend plan", "free baitha hoon"],
+    replies: [
+      "Bore ho rahe ho to 3 options hain: GymFlow ka **3D Runner / Chess** game khelo, 20 minute walk par nikal jao, ya kisi purane dost ko call kar lo!",
+      "Free time mein ya to koi nayi skill (React/AI) par 30 minute laga lo ya thoda music sun kar chill karo. Waise aaj game khelne ka mood hai?",
+    ],
+  },
+  {
+    id: "coding_tech",
+    phrases: ["coding", "programming", "developer", "website bana", "project", "react", "nodejs", "bug aa raha", "error aa raha"],
+    replies: [
+      "Coding mein patience hi sab kuch hai bhai! Ek ek step tod kar debug karo — aapne khud itna bada GymFlow SaaS live kar diya, baaki sab bhi ho jayega!",
+      "Agar kisi feature ya bug par atke ho to chill karo, chai piyo aur fresh mind se dekho — har bug ka solution nikal hi aata hai.",
+    ],
+  },
+  {
+    id: "business_growth",
+    phrases: ["gym business", "paisa kaise", "paise kamane", "clients kaise", "customers kaise", "marketing", "saas sell"],
+    replies: [
+      "GymFlow jaise SaaS ko sell karne ka best tareeqa yeh hai ke apne area ke **5–10 local gyms** ko free 14-day trial demo dikhao — jab owner dekhega ke attendance, QR check-in, POS aur vouchers ek jagah hain to wo khud subscribe karega!",
+      "Business grow karne ke liye pehle **10 loyal customers** banao aur unki feedback par product polish karo. Consistency aur trust sab se badi marketing hai.",
+    ],
+  },
+  {
+    id: "overthinking_stress",
+    phrases: ["overthinking", "dimag kharab", "samajh nahi aa raha", "kya hoga future", "dar lag raha", "anxiety"],
+    replies: [
+      "Gehri saans lo bhai. Jo cheezein control mein nahi hain unka bojh abhi mat uthao — sirf aaj ka **ek chhota step** decide karo aur uspe focus karo.",
+      "Overthinking tab hoti hai jab hum ek saath 10 cheezein sochte hain. Ek kagaz par likho ke aaj sirf 1 kaam kya karna hai, dimag foran halka ho jayega.",
+    ],
+  },
+  {
+    id: "weather_rain",
+    phrases: ["barish ho rahi", "mausam acha hai", "garmi bohat hai", "sardi bohat hai"],
+    replies: [
+      "Wah yaar, aise mausam mein chai/pakore ya ek sukoon bhari walk ka maza hi alag hota hai! Enjoy karo.",
+      "Mausam ka asar mood par zaroor padta hai — paani zyada piyo aur apna khayal rakho!",
+    ],
+  },
+  {
+    id: "compliment_banter",
+    phrases: ["tum smart ho", "ache ho", "love you", "shabash", "good job", "kamaal kar diya", "wah bhai"],
+    replies: [
+      "Shukriya bhai! Yeh sab aapki mehnat aur vibe ki wajah se hai. Batao aur kya help karoon?",
+      "Haha shukriya yaar! Hum dono mil kar aur bhi kamaal karenge.",
+    ],
+  },
+  {
+    id: "joke_fun",
+    phrases: ["joke sunao", "lateefa", "hasao", "mazak", "funny kuch"],
+    replies: [
+      "Ek banda gym gaya aur trainer se bola: 'Sir kaunsi machine se jaldi body banegi?' Trainer bola: 'ATM machine se — fees jama karao, roz aao!' 😄",
+      "Developer gym mein dumbbell utha kar bola: 'Error 404: Biceps not found — please retry after 3 sets!' 💪",
+    ],
+  },
+  {
+    id: "gratitude_dua",
+    phrases: ["alhamdulillah", "inshallah", "mashallah", "dua karna", "allah khair kare"],
+    replies: [
+      "Ameen yaar! Allah aapko sehat, kamyabi aur sukoon ata farmaye.",
+      "Alhamdulillah! Mehnat aur dua dono saath hon to har mushkil asaan ho jati hai.",
     ],
   },
   {
@@ -492,6 +609,11 @@ async function queryGymStats(organizationId, norm) {
 }
 
 function matchTrainedIntent(raw, norm, ctx, instructions) {
+  // 0. Name introduction
+  if (/\b(mera naam|my name is)\b/i.test(raw) && ctx.userName) {
+    return `Khushi hui mil kar **${ctx.userName}** bhai! Main aapka naam yaad rakhunga. Batao aaj kya baat karni hai?`;
+  }
+
   // 1. Date / Time
   if (/\b(date|tarikh|tareekh|kaun sa din|day is it|time|waqt|baje)\b/.test(norm) || /\b(aaj kya din|aaj kya tarikh|aaj kya date|today date)\b/.test(norm)) {
     const now = new Date();
@@ -500,7 +622,11 @@ function matchTrainedIntent(raw, norm, ctx, instructions) {
     return `Aaj **${dateStr}** hai aur abhi time **${timeStr}** ho raha hai.`;
   }
 
-  // 2. Safe Math
+  // 2. Fitness & Nutrition Calculator (BMI / Protein / Water)
+  const fitCalc = tryFitnessCalculator(norm);
+  if (fitCalc) return fitCalc;
+
+  // 3. Safe Math & Percentages
   const math = trySafeMath(raw);
   if (math) return `Iska hisab banta hai: \`${math.expression}\` = **${math.result}**`;
 
@@ -549,14 +675,19 @@ function matchTrainedIntent(raw, norm, ctx, instructions) {
   }
 
   // 7. Conversational follow-ups
-  if (/^(aur|aur batao|detail|explain|example|kyun|kaise|acha phir|phir|haan|ji)\b/.test(norm) && ctx.lastAssistant) {
+  if (/^(aur|aur batao|detail|explain|example|kyun|kaise|acha phir|phir|haan|ji|bilkul|sahi|ok|okay)\b/.test(norm) && ctx.lastAssistant) {
+    const prefix = ctx.userName ? `${ctx.userName} bhai, ` : "";
     return pickRandom([
-      "Batao yaar kis cheez ke baare mein aur baat karni hai? Main sun raha hoon.",
-      "Ji bilkul, aage bolo — kya soch rahe ho?",
+      `${prefix}bilkul! Aage sunao — aapka kya khayal hai is baare mein?`,
+      `${prefix}ji main sun raha hoon, kisi specific topic (gym, business, diet ya daily life) par baat karni ho to batao!`,
     ]);
   }
 
   return null;
+}
+
+function isFactualLookup(norm) {
+  return /\b(kya hai|kaun|kab|kahan|kidhar|kitne|kitna|price|capital|president|weather|history|meaning|matlab|define|formula)\b/.test(norm);
 }
 
 async function buildBrainReply({ messages, instructions, organizationId }) {
@@ -574,11 +705,18 @@ async function buildBrainReply({ messages, instructions, organizationId }) {
   if (gymReply) return gymReply;
   if (intentReply) return intentReply;
 
-  // Honest, human-like "I don't know, let's talk about something else" fallback
+  const nameTag = ctx.userName ? `${ctx.userName} ` : "";
+  if (isFactualLookup(norm)) {
+    return pickRandom([
+      `Nahi ${nameTag}yaar, iski exact detail mujhe nahi pata — kuch aur baat karo!`,
+      `Sach bataoon to ${nameTag}bhai iska pakka jawab mujhe nahi pata. Chalo koi aur baat karte hain!`,
+    ]);
+  }
+
   return pickRandom([
-    "Nahi yaar, iski accurate detail mujhe nahi pata — kuch aur baat karo!",
-    "Sach bataoon to bhai iska jawab mujhe nahi pata. Chalo koi aur baat karte hain!",
-    "Yaar is cheez ka exact pata nahi hai mujhe — koi aur sawal pooch lo ya waise hi haal-chaal sunao!",
+    `Sahi baat hai ${nameTag}yaar! Waise aaj ka din kaisa guzar raha hai — kaam, gym ya bas chill?`,
+    `Samajh gaya ${nameTag}bhai! Aur sunao, is ke ilawa aaj kya scene chal raha hai?`,
+    `Interesting baat kahi aapne ${nameTag}yaar! Agar fitness, business ya daily routine par baat karni ho to batao.`,
   ]);
 }
 
