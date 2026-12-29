@@ -89,7 +89,7 @@ function validateMessage(req) {
     fields.provider = ["Choose a supported AI provider."];
   }
   const model = body.model === undefined ? undefined : body.model;
-  if (model !== undefined && (typeof model !== "string" || !/^[A-Za-z0-9._:-]{1,100}$/.test(model))) {
+  if (model !== undefined && (typeof model !== "string" || !/^[A-Za-z0-9._:/-]{1,100}$/.test(model))) {
     fields.model = ["Choose a valid AI model identifier."];
   }
   const content = typeof body.content === "string" ? body.content.trim() : "";

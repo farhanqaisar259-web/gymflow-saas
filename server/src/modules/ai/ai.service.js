@@ -86,7 +86,7 @@ function makeResilientProvider(aiProvider, preferredProvider, model) {
         } catch (err) {
           lastError = err;
           if (!isFallbackableError(err)) throw err;
-          quota.recordLimitHit(candidate.id);
+          if (err?.code === "AI_PROVIDER_BUSY" || err?.status === 429) quota.recordLimitHit(candidate.id);
         }
       }
       throw lastError;
@@ -106,7 +106,7 @@ function makeResilientProvider(aiProvider, preferredProvider, model) {
         } catch (err) {
           lastError = err;
           if (args.signal?.aborted || err?.code === "AI_ABORTED" || emittedDelta) throw err;
-          quota.recordLimitHit(candidate.id);
+          if (err?.code === "AI_PROVIDER_BUSY" || err?.status === 429) quota.recordLimitHit(candidate.id);
         }
       }
       throw lastError;
@@ -122,7 +122,7 @@ function makeResilientProvider(aiProvider, preferredProvider, model) {
         } catch (err) {
           lastError = err;
           if (!isFallbackableError(err)) throw err;
-          quota.recordLimitHit(candidate.id);
+          if (err?.code === "AI_PROVIDER_BUSY" || err?.status === 429) quota.recordLimitHit(candidate.id);
         }
       }
       throw lastError;

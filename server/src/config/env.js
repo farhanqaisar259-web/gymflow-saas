@@ -41,7 +41,7 @@ function clientOrigin(environment, isProduction) {
 
 function modelIdentifier(environment, name, fallback) {
   const model = (environment[name] || fallback).trim();
-  if (!/^[A-Za-z0-9._:-]{1,100}$/.test(model)) {
+  if (!/^[A-Za-z0-9._:/-]{1,100}$/.test(model)) {
     throw new Error(`${name} must be a valid model identifier`);
   }
   return model;
@@ -92,9 +92,9 @@ function buildConfig(environment) {
       apiKey: (environment.OPENAI_API_KEY || "").trim(),
       model: modelIdentifier(environment, "OPENAI_MODEL", "gpt-6-astra"),
       geminiApiKey: (environment.GEMINI_API_KEY || environment.google_gemini_api || "").trim(),
-      geminiModel: modelIdentifier(environment, "GEMINI_MODEL", "gemini-3.8-flash"),
+      geminiModel: modelIdentifier(environment, "GEMINI_MODEL", "gemini-3.5-flash-lite"),
       groqApiKey: (environment.GROQ_API_KEY || "").trim(),
-      groqModel: modelIdentifier(environment, "GROQ_MODEL", "llama-3.3-70b-versatile"),
+      groqModel: modelIdentifier(environment, "GROQ_MODEL", "openai/gpt-oss-120b"),
       geminiLiveModel: modelIdentifier(environment, "GEMINI_LIVE_MODEL", "gemini-3.8-live"),
       geminiLiveVoice: modelIdentifier(environment, "GEMINI_LIVE_VOICE", "Aoede"),
       geminiMaxOutputTokens: positiveInteger(environment, "GEMINI_MAX_OUTPUT_TOKENS", 4096, 65536),
