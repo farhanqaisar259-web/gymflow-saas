@@ -52,6 +52,10 @@ import "./App.css";
 const ChessGamePage = lazy(() => import("./features/games/chess/ChessGamePage.jsx"));
 const LudoGamePage = lazy(() => import("./features/games/ludo/LudoGamePage.jsx"));
 const RunnerGamePage = lazy(() => import("./features/games/runner/RunnerGamePage.jsx"));
+const PowerlifterGamePage = lazy(() => import("./features/games/powerlifter/PowerlifterGamePage.jsx"));
+const BoxingGamePage = lazy(() => import("./features/games/boxing/BoxingGamePage.jsx"));
+const HoopGamePage = lazy(() => import("./features/games/hoop/HoopGamePage.jsx"));
+const FitnessQuizPage = lazy(() => import("./features/games/quiz/FitnessQuizPage.jsx"));
 
 function RoleHomeRedirect() {
   const { activeOrganization } = useAuth();
@@ -88,6 +92,10 @@ function App() {
                 <Route path="/games/snake" element={<SnakeGamePage />} />
                 <Route path="/games/runner" element={<Suspense fallback={<LoadingState label="Loading 3D Runner..." />}><RunnerGamePage /></Suspense>} />
                 <Route path="/games/emoji-bounce" element={<EmojiBounceGamePage />} />
+                <Route path="/games/powerlifter" element={<Suspense fallback={<LoadingState label="Loading Powerlifter 3D..." />}><PowerlifterGamePage /></Suspense>} />
+                <Route path="/games/boxing" element={<Suspense fallback={<LoadingState label="Loading Gym Boxing 3D..." />}><BoxingGamePage /></Suspense>} />
+                <Route path="/games/hoop" element={<Suspense fallback={<LoadingState label="Loading Gym Hoop 3D..." />}><HoopGamePage /></Suspense>} />
+                <Route path="/games/quiz" element={<Suspense fallback={<LoadingState label="Loading Fitness Quiz..." />}><FitnessQuizPage /></Suspense>} />
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/access-denied" element={<AccessDeniedPage />} />
                 <Route element={<PermissionRoute permission="members.read" />}>

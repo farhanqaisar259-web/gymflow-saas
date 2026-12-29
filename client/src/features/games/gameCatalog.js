@@ -55,6 +55,38 @@ export const gameCatalog = Object.freeze([
     icon: "gameEmojiBounce",
     status: "available",
   }),
+  Object.freeze({
+    key: "powerlifter",
+    title: "Powerlifter 3D",
+    description: "Hit the green zone to press heavier barbells up to 220kg+.",
+    route: "/games/powerlifter",
+    icon: "activity",
+    status: "available",
+  }),
+  Object.freeze({
+    key: "boxing",
+    title: "Gym Boxing 3D",
+    description: "Land Jab, Hook & Uppercut combos on the 3D heavy bag.",
+    route: "/games/boxing",
+    icon: "gameTarget",
+    status: "available",
+  }),
+  Object.freeze({
+    key: "hoop",
+    title: "Gym Hoop 3D",
+    description: "Swipe or aim shots to sink baskets and build swish streaks.",
+    route: "/games/hoop",
+    icon: "gameRunner",
+    status: "available",
+  }),
+  Object.freeze({
+    key: "quiz",
+    title: "Fitness Quiz Blitz",
+    description: "Real-time non-repeating gym & nutrition quiz challenger.",
+    route: "/games/quiz",
+    icon: "sparkles",
+    status: "available",
+  }),
 ]);
 
 export function findGame(gameKey) {

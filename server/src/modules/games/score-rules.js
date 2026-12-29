@@ -1,5 +1,6 @@
 const SUPPORTED_GAMES = Object.freeze([
   "reaction", "memory", "target-trainer", "snake", "runner", "emoji-bounce",
+  "powerlifter", "boxing", "hoop", "quiz",
 ]);
 const SUPPORTED_DIFFICULTIES = Object.freeze(["easy", "normal", "hard"]);
 const LEADERBOARD_PERIODS = Object.freeze(["overall", "today", "week", "month"]);
@@ -45,6 +46,26 @@ const METRIC_RULES = Object.freeze({
     height: Object.freeze({ type: "integer", min: 0, max: 1000000 }),
     platformsLanded: Object.freeze({ type: "integer", min: 0, max: 100000 }),
     boostLandings: Object.freeze({ type: "integer", min: 0, max: 100000 }),
+  }),
+  powerlifter: Object.freeze({
+    maxWeightKg: Object.freeze({ type: "integer", min: 0, max: 500 }),
+    liftsCompleted: Object.freeze({ type: "integer", min: 0, max: 100 }),
+    perfectLifts: Object.freeze({ type: "integer", min: 0, max: 100 }),
+  }),
+  boxing: Object.freeze({
+    punchesLanded: Object.freeze({ type: "integer", min: 0, max: 5000 }),
+    maxCombo: Object.freeze({ type: "integer", min: 0, max: 500 }),
+    accuracy: Object.freeze({ type: "number", min: 0, max: 100 }),
+  }),
+  hoop: Object.freeze({
+    basketsMade: Object.freeze({ type: "integer", min: 0, max: 1000 }),
+    swishes: Object.freeze({ type: "integer", min: 0, max: 1000 }),
+    bestStreak: Object.freeze({ type: "integer", min: 0, max: 1000 }),
+  }),
+  quiz: Object.freeze({
+    correctAnswers: Object.freeze({ type: "integer", min: 0, max: 50 }),
+    totalQuestions: Object.freeze({ type: "integer", min: 1, max: 50 }),
+    bestStreak: Object.freeze({ type: "integer", min: 0, max: 50 }),
   }),
 });
 
