@@ -25,6 +25,7 @@ const pageTitles = [
   ["/games/boxing", "Gym Boxing 3D"],
   ["/games/hoop", "Gym Hoop 3D"],
   ["/games/quiz", "Fitness Quiz Blitz"],
+  ["/games/sky-strike", "Sky Strike 3D"],
   ["/games", "GymFlow Games"],
   ["/membership-plans", "Membership plans"],
   ["/people", "People & Shared Identity"],

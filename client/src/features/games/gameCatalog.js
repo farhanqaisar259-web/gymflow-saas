@@ -87,6 +87,14 @@ export const gameCatalog = Object.freeze([
     icon: "sparkles",
     status: "available",
   }),
+  Object.freeze({
+    key: "sky-strike",
+    title: "Sky Strike 3D",
+    description: "3-Mission 3D Fighter Jet combat vs Submarines & Island Bases.",
+    route: "/games/sky-strike",
+    icon: "gamepad",
+    status: "available",
+  }),
 ]);
 
 export function findGame(gameKey) {

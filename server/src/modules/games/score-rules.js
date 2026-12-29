@@ -1,6 +1,6 @@
 const SUPPORTED_GAMES = Object.freeze([
   "reaction", "memory", "target-trainer", "snake", "runner", "emoji-bounce",
-  "powerlifter", "boxing", "hoop", "quiz",
+  "powerlifter", "boxing", "hoop", "quiz", "sky-strike",
 ]);
 const SUPPORTED_DIFFICULTIES = Object.freeze(["easy", "normal", "hard"]);
 const LEADERBOARD_PERIODS = Object.freeze(["overall", "today", "week", "month"]);
@@ -66,6 +66,11 @@ const METRIC_RULES = Object.freeze({
     correctAnswers: Object.freeze({ type: "integer", min: 0, max: 50 }),
     totalQuestions: Object.freeze({ type: "integer", min: 1, max: 50 }),
     bestStreak: Object.freeze({ type: "integer", min: 0, max: 50 }),
+  }),
+  "sky-strike": Object.freeze({
+    missionsCleared: Object.freeze({ type: "integer", min: 0, max: 10 }),
+    basesDestroyed: Object.freeze({ type: "integer", min: 0, max: 100 }),
+    subsSunk: Object.freeze({ type: "integer", min: 0, max: 100 }),
   }),
 });
 
