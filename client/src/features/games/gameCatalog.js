@@ -90,7 +90,7 @@ export const gameCatalog = Object.freeze([
   Object.freeze({
     key: "sky-strike",
     title: "Sky Strike 3D",
-    description: "3-Mission 3D Fighter Jet combat vs Submarines & Island Bases.",
+    description: "5-Level 3D Fighter Jet Campaign: Take off from your Airbase Island vs Jets, Bombers, Subs & Bases.",
     route: "/games/sky-strike",
     icon: "gamepad",
     status: "available",
