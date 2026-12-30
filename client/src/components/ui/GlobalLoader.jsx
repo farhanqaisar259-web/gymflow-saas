@@ -9,7 +9,7 @@ function GlobalLoader() {
 
   useEffect(() => {
     setRouteLoading(true);
-    const timer = setTimeout(() => setRouteLoading(false), 320);
+    const timer = setTimeout(() => setRouteLoading(false), 90);
     return () => clearTimeout(timer);
   }, [location.pathname, location.search]);
 

@@ -1,4 +1,4 @@
-.button { min-height: var(--control-height); padding: 10px 16px; border: 1px solid transparent; border-radius: var(--radius-small); display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: inherit; font-size: 14px; font-weight: 650; line-height: 1.25; text-align: center; text-decoration: none; transition: background .16s, border-color .16s, color .16s; }
+.button { min-height: var(--control-height); padding: 10px 16px; border: 1px solid transparent; border-radius: var(--radius-small); display: inline-flex; align-items: center; justify-content: center; gap: 8px; color: inherit; font-size: 14px; font-weight: 650; line-height: 1.25; text-align: center; text-decoration: none; transition: background 60ms, border-color 60ms, color 60ms; }
 .button:disabled { cursor: not-allowed; color: #596579; border-color: #d0d5dd; background: #eaecf0; }
 .button--primary { background: linear-gradient(180deg, #5b52f0 0%, var(--primary) 100%); color: white; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 2px rgba(79, 70, 229, 0.28); }
 .button--primary:hover:not(:disabled) { background: linear-gradient(180deg, #4f46e5 0%, var(--primary-hover) 100%); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 4px 12px rgba(79, 70, 229, 0.28); }
@@ -33,13 +33,13 @@
 .nav-group { display: grid; gap: 3px; }
 .nav-group__toggle { width: 100%; padding: 6px 10px; border: 0; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; color: #71717a; background: transparent; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-align: left; text-transform: uppercase; }
 .nav-group__toggle:hover { color: #e4e4e7; background: rgba(255, 255, 255, 0.04); }
-.nav-group__toggle svg { transition: transform .18s ease; }
+.nav-group__toggle svg { transition: transform 70ms ease; }
 .nav-group--open .nav-group__toggle svg { transform: rotate(180deg); }
 .nav-group__items { display: grid; gap: 2px; }
 .nav-group__items[hidden] { display: none; }
 .nav-group--account { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.08); }
 .nav-group__label { padding: 0 10px 4px; color: #71717a; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
-.nav-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; color: #a1a1aa; text-decoration: none; font-size: 13.5px; font-weight: 500; transition: color .14s, background .14s; }
+.nav-link { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; color: #a1a1aa; text-decoration: none; font-size: 13.5px; font-weight: 500; transition: color 60ms, background 60ms; }
 .nav-link:hover { color: #fafafa; background: rgba(255, 255, 255, 0.06); }
 .nav-link--active { color: #ffffff; background: rgba(79, 70, 229, 0.22); box-shadow: inset 2px 0 0 #818cf8; font-weight: 600; }
 .sidebar__workspace { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 14px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 8px; background: #18181b; }
@@ -267,7 +267,7 @@ tbody tr:last-child td { border-bottom: 0; }
 /* Organization appearance system. Default tokens preserve the original GymFlow palette. */
 .shell__main, .page { background: var(--background); color: var(--text); }
 .panel, .modal, .account-menu__panel, .message-toolbar, .message-compose { background-color: var(--surface); color: var(--text); border-color: var(--border); }
-.panel, .modal, .control, .button, .message-workspace { transition: background-color .24s ease, border-color .24s ease, color .24s ease, box-shadow .24s ease, transform .24s ease; }
+.panel, .modal, .control, .button, .message-workspace { transition: background-color 70ms ease, border-color 70ms ease, color 70ms ease, box-shadow 70ms ease, transform 70ms ease; }
 .control, .message-compose textarea { color: var(--text); background: var(--surface); border-color: var(--border); }
 [data-surface="glass"] .panel, [data-surface="glass"] .modal, [data-surface="glass"] .account-menu__panel { background: rgba(var(--surface-rgb), .78); backdrop-filter: blur(18px) saturate(135%); }
 [data-shadow="none"] { --shadow: none; }
@@ -323,7 +323,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .appearance-section__heading h2 { margin: 0 0 5px; }
 .appearance-section__heading p { margin: 0; color: var(--muted); }
 .appearance-presets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.appearance-presets > button { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); background: var(--surface); text-align: left; transition: .2s ease; }
+.appearance-presets > button { padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text); background: var(--surface); text-align: left; transition: 70ms ease; }
 .appearance-presets > button:hover { transform: translateY(-3px); border-color: var(--primary); box-shadow: var(--shadow); }
 .appearance-presets strong, .appearance-presets small { display: block; }
 .appearance-presets strong { margin-top: 10px; }
@@ -451,7 +451,7 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 
 @media (max-width: 1024px) {
-  .sidebar { transform: translateX(-100%); transition: transform .2s; }
+  .sidebar { transform: translateX(-100%); transition: transform 80ms ease-out; }
   .sidebar--open { transform: translateX(0); }
   .sidebar__top .sidebar__close { display: inline-grid; place-items: center; }
   .sidebar-scrim { display: block; position: fixed; z-index: 20; inset: 0; border: 0; background: rgba(15, 23, 42, .45); }
@@ -598,7 +598,7 @@ tbody tr:last-child td { border-bottom: 0; }
 @keyframes gf-page-enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(3px);
   }
   to {
     opacity: 1;
@@ -609,7 +609,7 @@ tbody tr:last-child td { border-bottom: 0; }
 @keyframes gf-modal-pop {
   from {
     opacity: 0;
-    transform: scale(0.97) translateY(6px);
+    transform: scale(0.99) translateY(2px);
   }
   to {
     opacity: 1;
@@ -716,18 +716,15 @@ tbody tr:last-child td { border-bottom: 0; }
 
 main.page > *,
 .auth-card {
-  animation: gf-page-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gf-page-enter 75ms ease-out both;
 }
 
-main.page .stack > *:nth-child(1) { animation: gf-page-enter 0.22s cubic-bezier(0.16, 1, 0.3, 1) 0.02s both; }
-main.page .stack > *:nth-child(2) { animation: gf-page-enter 0.24s cubic-bezier(0.16, 1, 0.3, 1) 0.06s both; }
-main.page .stack > *:nth-child(3) { animation: gf-page-enter 0.26s cubic-bezier(0.16, 1, 0.3, 1) 0.1s both; }
-main.page .stack > *:nth-child(4) { animation: gf-page-enter 0.28s cubic-bezier(0.16, 1, 0.3, 1) 0.14s both; }
+main.page .stack > * { animation: gf-page-enter 65ms ease-out both; }
 
 .card,
 .panel,
 .stat-card {
-  transition: border-color 0.16s ease, box-shadow 0.2s ease;
+  transition: border-color 70ms ease, box-shadow 70ms ease;
 }
 
 .card:hover,
@@ -737,7 +734,7 @@ main.page .stack > *:nth-child(4) { animation: gf-page-enter 0.28s cubic-bezier(
 }
 
 .button {
-  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.16s ease, opacity 0.14s ease;
+  transition: background-color 60ms ease, border-color 60ms ease, box-shadow 60ms ease, opacity 60ms ease;
 }
 
 .button:not(:disabled):active {
@@ -745,13 +742,13 @@ main.page .stack > *:nth-child(4) { animation: gf-page-enter 0.28s cubic-bezier(
 }
 
 .nav-link {
-  transition: background-color 0.14s ease, color 0.14s ease;
+  transition: background-color 60ms ease, color 60ms ease;
 }
 
 .modal,
 .account-menu__panel,
 .toast {
-  animation: gf-modal-pop 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gf-modal-pop 65ms ease-out both;
 }
 
 .gf-topbar {
@@ -773,7 +770,7 @@ main.page .stack > *:nth-child(4) { animation: gf-page-enter 0.28s cubic-bezier(
   border-radius: 999px;
   background: linear-gradient(90deg, transparent, #4f46e5 30%, #06b6d4 70%, #10b981 95%, transparent);
   box-shadow: 0 0 12px rgba(6, 182, 212, 0.65);
-  animation: gf-topbar-slide 0.95s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  animation: gf-topbar-slide 450ms cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 .gf-pill-loader {
@@ -794,7 +791,7 @@ main.page .stack > *:nth-child(4) { animation: gf-page-enter 0.28s cubic-bezier(
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  animation: gf-modal-pop 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: gf-modal-pop 65ms ease-out both;
 }
 
 .gf-orbit-loader {
