@@ -7,6 +7,22 @@ import GameShell from "../components/GameShell.jsx";
 import GameStats from "../components/GameStats.jsx";
 import { findGame } from "../gameCatalog.js";
 import { useGameResultSubmission } from "../useGameResultSubmission.js";
+import {
+  JET_HANGAR,
+  createFighterJetMesh,
+  createStealthBomberMesh,
+  createSubmarineMesh,
+} from "./skyStrikeEntities.js";
+import {
+  createCloudBank,
+  createEnemyBaseCampMesh,
+  createHomeAirbaseIsland,
+  createOceanShaderMesh,
+  createRealisticMountainIsland,
+  createSkyDome,
+  createSunHaloSprite,
+  makeSoftCloudTexture,
+} from "./skyStrikeWorld.js";
 
 const LEVELS = [
   {
@@ -71,55 +87,6 @@ const LEVELS = [
   },
 ];
 
-function makeJetLiveryTexture(primary = "#dc2626", secondary = "#f8fafc", panel = "#1e293b") {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = primary;
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.fillStyle = secondary;
-  ctx.fillRect(0, 96, 256, 44);
-  ctx.fillStyle = panel;
-  ctx.fillRect(0, 140, 256, 12);
-  ctx.strokeStyle = "rgba(15, 23, 42, 0.38)";
-  ctx.lineWidth = 2;
-  for (let i = 0; i <= 256; i += 32) {
-    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 256); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(256, i); ctx.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  return tex;
-}
-
-function makeOceanTexture() {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext("2d");
-  const grad = ctx.createLinearGradient(0, 0, 256, 256);
-  grad.addColorStop(0, "#0284c7");
-  grad.addColorStop(0.5, "#0ea5e9");
-  grad.addColorStop(1, "#0369a1");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = "rgba(224, 242, 254, 0.28)";
-  ctx.lineWidth = 2;
-  for (let y = 6; y < 256; y += 16) {
-    ctx.beginPath();
-    for (let x = 0; x <= 256; x += 14) {
-      const wy = y + Math.sin(x * 0.12 + y * 0.3) * 3.5;
-      if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
-    }
-    ctx.stroke();
-  }
-  const tex = new THREE.CanvasTexture(c);
-  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(22, 22);
-  return tex;
-}
-
 function playSfx(type, muted) {
   if (muted || typeof window === "undefined") return;
   const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -137,21 +104,21 @@ function playSfx(type, muted) {
       osc.type = "sawtooth";
       osc.frequency.setValueAtTime(260, now);
       osc.frequency.exponentialRampToValueAtTime(70, now + 0.055);
-      gain.gain.setValueAtTime(0.075, now);
+      gain.gain.setValueAtTime(0.07, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.055);
       osc.start(now); osc.stop(now + 0.06);
     } else if (type === "missile") {
       osc.type = "triangle";
       osc.frequency.setValueAtTime(580, now);
       osc.frequency.exponentialRampToValueAtTime(140, now + 0.32);
-      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.setValueAtTime(0.14, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
       osc.start(now); osc.stop(now + 0.33);
     } else if (type === "boom") {
       osc.type = "square";
       osc.frequency.setValueAtTime(125, now);
       osc.frequency.exponentialRampToValueAtTime(26, now + 0.38);
-      gain.gain.setValueAtTime(0.22, now);
+      gain.gain.setValueAtTime(0.2, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
       osc.start(now); osc.stop(now + 0.39);
     } else if (type === "roll") {
@@ -174,299 +141,6 @@ function playSfx(type, muted) {
   }
 }
 
-function createFighterJetMesh({ primary = "#dc2626", secondary = "#f8fafc", accent = "#1e293b", burnerColor = "#38bdf8" } = {}) {
-  const g = new THREE.Group();
-  const tex = makeJetLiveryTexture(primary, secondary, accent);
-  const hullMat = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.65, roughness: 0.26 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: secondary, metalness: 0.55, roughness: 0.28 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: "#0f172a", metalness: 0.85, roughness: 0.25 });
-  const glassMat = new THREE.MeshPhysicalMaterial({ color: "#0284c7", metalness: 0.15, roughness: 0.05, clearcoat: 1, opacity: 0.88, transparent: true });
-  const outerFlameMat = new THREE.MeshBasicMaterial({ color: "#f97316", transparent: true, opacity: 0.85 });
-  const innerFlameMat = new THREE.MeshBasicMaterial({ color: burnerColor });
-
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.5, 16), hullMat);
-  nose.rotation.x = -Math.PI / 2;
-  nose.position.z = -1.25;
-  nose.castShadow = true;
-  g.add(nose);
-
-  const fuselage = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 1.9, 16), hullMat);
-  fuselage.rotation.x = Math.PI / 2;
-  fuselage.position.z = 0.4;
-  fuselage.castShadow = true;
-  g.add(fuselage);
-
-  [-0.2, 0.2].forEach((ex) => {
-    const eng = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 1.4, 12), darkMat);
-    eng.rotation.x = Math.PI / 2;
-    eng.position.set(ex, -0.02, 0.72);
-    g.add(eng);
-  });
-
-  const canopy = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), glassMat);
-  canopy.scale.set(0.85, 0.75, 2.4);
-  canopy.position.set(0, 0.19, -0.52);
-  g.add(canopy);
-
-  const canardShape = new THREE.Shape();
-  canardShape.moveTo(0, 0);
-  canardShape.lineTo(0.65, 0.25);
-  canardShape.lineTo(0.65, 0.42);
-  canardShape.lineTo(0, 0.35);
-  canardShape.closePath();
-  const canardGeo = new THREE.ExtrudeGeometry(canardShape, { depth: 0.03, bevelEnabled: false });
-  canardGeo.rotateX(Math.PI / 2);
-  const canardR = new THREE.Mesh(canardGeo, trimMat);
-  canardR.position.set(0.18, 0.03, -0.68);
-  const canardL = canardR.clone();
-  canardL.scale.x = -1;
-  canardL.position.x = -0.18;
-  g.add(canardR, canardL);
-
-  const wingShape = new THREE.Shape();
-  wingShape.moveTo(0, -0.35);
-  wingShape.lineTo(1.75, 0.55);
-  wingShape.lineTo(1.75, 0.95);
-  wingShape.lineTo(0.24, 0.88);
-  wingShape.lineTo(-0.24, 0.88);
-  wingShape.lineTo(-1.75, 0.95);
-  wingShape.lineTo(-1.75, 0.55);
-  wingShape.closePath();
-  const wingGeo = new THREE.ExtrudeGeometry(wingShape, { depth: 0.055, bevelEnabled: false });
-  wingGeo.rotateX(Math.PI / 2);
-  const wings = new THREE.Mesh(wingGeo, hullMat);
-  wings.position.set(0, 0.01, 0.15);
-  wings.castShadow = true;
-  g.add(wings);
-
-  [-1.05, 1.05].forEach((px) => {
-    const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.72, 8), trimMat);
-    pod.rotation.x = Math.PI / 2;
-    pod.position.set(px, -0.07, 0.45);
-    g.add(pod);
-  });
-
-  const finL = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.62, 0.56), trimMat);
-  finL.position.set(-0.34, 0.34, 1.08);
-  finL.rotation.z = 0.3;
-  finL.rotation.x = -0.22;
-  const finR = finL.clone();
-  finR.position.x = 0.34;
-  finR.rotation.z = -0.3;
-  g.add(finL, finR);
-
-  const burners = [];
-  [-0.2, 0.2].forEach((bx) => {
-    const outer = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.85, 12), outerFlameMat);
-    outer.rotation.x = Math.PI / 2;
-    outer.position.set(bx, -0.02, 1.82);
-    const inner = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.55, 10), innerFlameMat);
-    inner.rotation.x = Math.PI / 2;
-    inner.position.set(bx, -0.02, 1.66);
-    g.add(outer, inner);
-    burners.push(outer, inner);
-  });
-
-  return { group: g, burners };
-}
-
-// Friendly Alpha Airbase Island with runway, control tower, hangars & radar
-function createHomeAirbaseIsland() {
-  const g = new THREE.Group();
-
-  const sand = new THREE.Mesh(
-    new THREE.CylinderGeometry(9.5, 11.2, 0.55, 18),
-    new THREE.MeshStandardMaterial({ color: "#fde68a", roughness: 0.9 })
-  );
-  sand.position.y = 0.15;
-  g.add(sand);
-
-  const grass = new THREE.Mesh(
-    new THREE.CylinderGeometry(8.5, 9.2, 0.45, 18),
-    new THREE.MeshStandardMaterial({ color: "#16a34a", roughness: 0.85 })
-  );
-  grass.position.y = 0.45;
-  g.add(grass);
-
-  // Asphalt Runway
-  const runway = new THREE.Mesh(
-    new THREE.BoxGeometry(3.4, 0.14, 16),
-    new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.85 })
-  );
-  runway.position.set(0, 0.7, 0);
-  g.add(runway);
-
-  // Center yellow dashed stripes
-  const stripeMat = new THREE.MeshBasicMaterial({ color: "#facc15" });
-  for (let z = -6.5; z <= 6.5; z += 2.2) {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.04, 1.1), stripeMat);
-    stripe.position.set(0, 0.78, z);
-    g.add(stripe);
-  }
-
-  // Control Tower + Hangars
-  const tower = new THREE.Mesh(
-    new THREE.BoxGeometry(1.1, 2.5, 1.1),
-    new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.5 })
-  );
-  tower.position.set(-3.4, 1.9, -1.5);
-  const towerCab = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.9, 0.7, 0.65, 8),
-    new THREE.MeshStandardMaterial({ color: "#0284c7", metalness: 0.5, roughness: 0.2 })
-  );
-  towerCab.position.set(-3.4, 3.3, -1.5);
-  g.add(tower, towerCab);
-
-  [-2.8, 2.8].forEach((hx, idx) => {
-    const hangar = new THREE.Mesh(
-      new THREE.BoxGeometry(1.9, 1.15, 2.8),
-      new THREE.MeshStandardMaterial({ color: idx === 0 ? "#475569" : "#334155", metalness: 0.5, roughness: 0.4 })
-    );
-    hangar.position.set(hx > 0 ? 3.4 : -3.4, 1.25, 2.2);
-    g.add(hangar);
-  });
-
-  return g;
-}
-
-function createStealthBomberMesh() {
-  const g = new THREE.Group();
-  const stealthMat = new THREE.MeshStandardMaterial({ color: "#334155", metalness: 0.7, roughness: 0.35 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: "#0f172a", metalness: 0.8, roughness: 0.3 });
-
-  const shape = new THREE.Shape();
-  shape.moveTo(0, -1.3);
-  shape.lineTo(3.4, 0.8);
-  shape.lineTo(2.9, 1.35);
-  shape.lineTo(1.2, 0.85);
-  shape.lineTo(0, 1.4);
-  shape.lineTo(-1.2, 0.85);
-  shape.lineTo(-2.9, 1.35);
-  shape.lineTo(-3.4, 0.8);
-  shape.closePath();
-
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04 });
-  geo.rotateX(Math.PI / 2);
-  const body = new THREE.Mesh(geo, stealthMat);
-  body.castShadow = true;
-  g.add(body);
-
-  const cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), darkMat);
-  cockpit.scale.set(1.3, 0.5, 1.9);
-  cockpit.position.set(0, 0.12, -0.4);
-  g.add(cockpit);
-  return g;
-}
-
-function createSubmarineMesh() {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.72, roughness: 0.32 });
-  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(0.48, 3.2, 10, 18), mat);
-  hull.rotation.x = Math.PI / 2;
-  g.add(hull);
-
-  const tower = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.65, 0.85), mat);
-  tower.position.set(0, 0.52, -0.1);
-  g.add(tower);
-
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), new THREE.MeshBasicMaterial({ color: "#ef4444" }));
-  beacon.position.set(0, 0.92, -0.1);
-  g.add(beacon);
-
-  const wake = new THREE.Mesh(
-    new THREE.RingGeometry(0.75, 1.35, 28),
-    new THREE.MeshBasicMaterial({ color: "#e0f2fe", transparent: true, opacity: 0.55, side: THREE.DoubleSide })
-  );
-  wake.rotation.x = -Math.PI / 2;
-  wake.position.y = 0.08;
-  g.add(wake);
-  return g;
-}
-
-function createBaseMesh() {
-  const g = new THREE.Group();
-  const island = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.6, 3.6, 1.0, 14),
-    new THREE.MeshStandardMaterial({ color: "#65a30d", roughness: 0.85 })
-  );
-  island.position.y = 0.3;
-  g.add(island);
-
-  const beach = new THREE.Mesh(
-    new THREE.CylinderGeometry(3.65, 4.1, 0.35, 14),
-    new THREE.MeshStandardMaterial({ color: "#fde68a", roughness: 0.9 })
-  );
-  beach.position.y = 0.05;
-  g.add(beach);
-
-  const bunker = new THREE.Mesh(
-    new THREE.BoxGeometry(1.6, 0.95, 1.6),
-    new THREE.MeshStandardMaterial({ color: "#334155", metalness: 0.55, roughness: 0.38 })
-  );
-  bunker.position.set(-0.45, 1.1, 0);
-  g.add(bunker);
-
-  const dish = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.48, 0.14, 0.45, 14),
-    new THREE.MeshStandardMaterial({ color: "#e2e8f0", metalness: 0.8 })
-  );
-  dish.position.set(-0.45, 1.75, 0);
-  dish.rotation.x = 0.5;
-  g.add(dish);
-
-  const depot = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.55, 0.55, 1.15, 16),
-    new THREE.MeshStandardMaterial({ color: "#dc2626", metalness: 0.35, roughness: 0.4 })
-  );
-  depot.position.set(1.05, 1.1, 0.35);
-  g.add(depot);
-  return g;
-}
-
-function createMountainIsland(snowy = false) {
-  const g = new THREE.Group();
-  const baseRadius = 4.5 + Math.random() * 4.5;
-  const height = 4 + Math.random() * 6.5;
-
-  const sand = new THREE.Mesh(
-    new THREE.CylinderGeometry(baseRadius * 0.92, baseRadius * 1.15, 0.55, 12),
-    new THREE.MeshStandardMaterial({ color: snowy ? "#cbd5e1" : "#fef08a", roughness: 0.9 })
-  );
-  sand.position.y = 0.1;
-  g.add(sand);
-
-  const peak = new THREE.Mesh(
-    new THREE.ConeGeometry(baseRadius * 0.82, height, 8),
-    new THREE.MeshStandardMaterial({ color: snowy ? "#64748b" : "#15803d", roughness: 0.88, flatShading: true })
-  );
-  peak.position.y = height * 0.5;
-  g.add(peak);
-
-  if (snowy || height > 7.5) {
-    const cap = new THREE.Mesh(
-      new THREE.ConeGeometry(baseRadius * 0.36, height * 0.42, 8),
-      new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.7, flatShading: true })
-    );
-    cap.position.y = height * 0.8;
-    g.add(cap);
-  }
-  return g;
-}
-
-function createCloudCluster() {
-  const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.92, transparent: true, opacity: 0.88 });
-  const puffs = 3 + Math.floor(Math.random() * 3);
-  for (let i = 0; i < puffs; i += 1) {
-    const r = 1.6 + Math.random() * 1.4;
-    const puff = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), mat);
-    puff.scale.set(1.6, 0.72, 1.3);
-    puff.position.set((i - puffs / 2) * 2.1, (Math.random() - 0.5) * 0.7, (Math.random() - 0.5) * 1.5);
-    g.add(puff);
-  }
-  return g;
-}
-
 function domElementExists(parent, child) {
   return Boolean(parent && child && child.parentNode === parent);
 }
@@ -475,6 +149,7 @@ function SkyStrikeGamePage() {
   const game = findGame("sky-strike");
   const { beginGameRun, submitCompletedResult } = useGameResultSubmission();
   const [difficulty, setDifficulty] = useState("normal");
+  const [selectedJetId, setSelectedJetId] = useState("crimson");
   const [phase, setPhase] = useState("idle"); // idle | takeoff | playing | levelup | finished
   const [levelIdx, setLevelIdx] = useState(0);
   const [hp, setHp] = useState(100);
@@ -549,100 +224,64 @@ function SkyStrikeGamePage() {
       const { w, h } = getSize();
 
       const scene = new THREE.Scene();
-      scene.fog = new THREE.FogExp2("#bae6fd", 0.0085);
+      scene.fog = new THREE.FogExp2("#bae6fd", 0.0055);
 
-      const camera = new THREE.PerspectiveCamera(62, w / h, 0.2, 240);
+      const camera = new THREE.PerspectiveCamera(62, w / h, 0.2, 320);
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
       renderer.setSize(w, h);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.shadowMap.enabled = true;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.18;
+      renderer.toneMappingExposure = 1.15;
       container.appendChild(renderer.domElement);
 
-      const skyGeo = new THREE.SphereGeometry(210, 24, 16);
-      const skyMat = new THREE.ShaderMaterial({
-        side: THREE.BackSide,
-        depthWrite: false,
-        uniforms: {
-          topColor: { value: new THREE.Color("#1d4ed8") },
-          midColor: { value: new THREE.Color("#60a5fa") },
-          bottomColor: { value: new THREE.Color("#e0f2fe") },
-        },
-        vertexShader: `
-          varying vec3 vWorldPos;
-          void main() {
-            vec4 wp = modelMatrix * vec4(position, 1.0);
-            vWorldPos = wp.xyz;
-            gl_Position = projectionMatrix * viewMatrix * wp;
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 topColor;
-          uniform vec3 midColor;
-          uniform vec3 bottomColor;
-          varying vec3 vWorldPos;
-          void main() {
-            float h = normalize(vWorldPos).y;
-            vec3 col = mix(bottomColor, midColor, smoothstep(-0.05, 0.28, h));
-            col = mix(col, topColor, smoothstep(0.28, 0.85, h));
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `,
-      });
-      scene.add(new THREE.Mesh(skyGeo, skyMat));
+      scene.add(createSkyDome());
 
-      const oceanTex = makeOceanTexture();
+      const sunHalo = createSunHaloSprite();
+      sunHalo.position.set(42, 40, -165);
+      scene.add(sunHalo);
 
-      scene.add(new THREE.HemisphereLight("#ffffff", "#0284c7", 1.25));
-      const sun = new THREE.DirectionalLight("#fffbeb", 2.8);
-      sun.position.set(28, 42, -45);
+      scene.add(new THREE.HemisphereLight("#ffffff", "#0284c7", 1.35));
+      const sun = new THREE.DirectionalLight("#fffbeb", 2.9);
+      sun.position.set(35, 48, -60);
       sun.castShadow = true;
       scene.add(sun);
 
-      const sunDisc = new THREE.Mesh(
-        new THREE.SphereGeometry(6.5, 24, 24),
-        new THREE.MeshBasicMaterial({ color: "#fef9c3" })
-      );
-      sunDisc.position.set(34, 34, -135);
-      scene.add(sunDisc);
+      const { mesh: oceanMesh, uniforms: oceanUniforms } = createOceanShaderMesh();
+      scene.add(oceanMesh);
 
-      const oceanGeo = new THREE.PlaneGeometry(320, 320, 48, 48);
-      oceanGeo.rotateX(-Math.PI / 2);
-      const oceanMat = new THREE.MeshStandardMaterial({
-        map: oceanTex,
-        metalness: 0.45,
-        roughness: 0.22,
-      });
-      const ocean = new THREE.Mesh(oceanGeo, oceanMat);
-      ocean.receiveShadow = true;
-      scene.add(ocean);
-
-      // Home Airbase Island (visible on takeoff and recedes behind you)
       const homeIsland = createHomeAirbaseIsland();
       homeIsland.position.set(0, 0, -2);
       scene.add(homeIsland);
 
+      // Realistic FBM heightmap mountain islands (snow-capped + tropical)
       const sceneryIslands = [];
-      for (let i = 0; i < 16; i += 1) {
-        const isl = createMountainIsland(i % 2 === 0);
+      for (let i = 0; i < 12; i += 1) {
+        const isl = createRealisticMountainIsland({
+          seed: i + 2,
+          snowy: i % 2 === 0,
+          scale: 0.75 + (i % 3) * 0.25,
+        });
         const side = i % 2 === 0 ? -1 : 1;
-        isl.position.set(side * (16 + Math.random() * 44), 0, -24 - Math.random() * 145);
+        isl.position.set(side * (28 + Math.random() * 55), 0, -32 - i * 16);
         scene.add(isl);
         sceneryIslands.push(isl);
       }
 
+      // Soft volumetric cloud sprites
+      const cloudTex = makeSoftCloudTexture();
       const clouds = [];
-      for (let i = 0; i < 24; i += 1) {
-        const c = createCloudCluster();
-        c.position.set((Math.random() - 0.5) * 120, 9.5 + Math.random() * 9, -Math.random() * 150);
+      for (let i = 0; i < 20; i += 1) {
+        const c = createCloudBank(cloudTex);
+        c.position.set((Math.random() - 0.5) * 145, 11 + Math.random() * 11, -Math.random() * 185);
         scene.add(c);
         clouds.push(c);
       }
 
-      const player = createFighterJetMesh({ primary: "#dc2626", secondary: "#f8fafc", accent: "#0f172a", burnerColor: "#38bdf8" });
+      const jetSpec = JET_HANGAR.find((j) => j.id === selectedJetId) || JET_HANGAR[0];
+      const player = createFighterJetMesh(jetSpec);
       const playerJet = player.group;
-      playerJet.position.set(0, 1.15, 2.5);
+      playerJet.position.set(0, 1.25, 2.5);
       scene.add(playerJet);
 
       let enemies = [];
@@ -728,7 +367,7 @@ function SkyStrikeGamePage() {
           const d = mGroup.position.distanceTo(e.mesh.position);
           if (d < bestD) { bestD = d; target = e; }
         }
-        bullets.push({ mesh: mGroup, vel: new THREE.Vector3(0, 0, -48), dmg: 65, homing: true, target });
+        bullets.push({ mesh: mGroup, vel: new THREE.Vector3(0, 0, -50), dmg: 65, homing: true, target });
       };
       fireMissileRef.current = fireMissileNow;
 
@@ -743,17 +382,16 @@ function SkyStrikeGamePage() {
         activeLevelIdx = lIdx;
         const lvl = LEVELS[lIdx] || LEVELS[0];
 
-        // Reset home island and jet on runway for dramatic takeoff
         homeIsland.visible = true;
         homeIsland.position.set(0, 0, -2);
-        playerJet.position.set(0, 1.15, 2.5);
+        playerJet.position.set(0, 1.25, 2.5);
         playerJet.rotation.set(0, 0, 0);
         takeoffTimer = 2.2;
         playSfx("takeoff", mutedRef.current);
 
         for (let i = 0; i < lvl.bases; i += 1) {
-          const mesh = createBaseMesh();
-          mesh.position.set((i - (lvl.bases - 1) / 2) * 18 + (Math.random() - 0.5) * 4, 0, -38 - i * 16);
+          const mesh = createEnemyBaseCampMesh();
+          mesh.position.set((i - (lvl.bases - 1) / 2) * 20 + (Math.random() - 0.5) * 4, 0, -40 - i * 18);
           scene.add(mesh);
           enemies.push({
             id: `b-${lIdx}-${i}`, type: "base", label: "BASE CAMP", mesh,
@@ -763,7 +401,7 @@ function SkyStrikeGamePage() {
         }
         for (let i = 0; i < lvl.subs; i += 1) {
           const mesh = createSubmarineMesh();
-          mesh.position.set((Math.random() - 0.5) * 32, 0.15, -30 - i * 14);
+          mesh.position.set((Math.random() - 0.5) * 34, 0.15, -32 - i * 14);
           scene.add(mesh);
           enemies.push({
             id: `s-${lIdx}-${i}`, type: "sub", label: "SUBMARINE", mesh,
@@ -778,7 +416,7 @@ function SkyStrikeGamePage() {
             : { primary: "#991b1b", secondary: "#e2e8f0", burnerColor: "#f97316" };
           const ej = createFighterJetMesh(palette);
           ej.group.rotation.y = Math.PI;
-          ej.group.position.set((Math.random() - 0.5) * 30, 3.8 + Math.random() * 3.5, -36 - i * 10);
+          ej.group.position.set((Math.random() - 0.5) * 32, 4.0 + Math.random() * 3.5, -38 - i * 10);
           scene.add(ej.group);
           enemies.push({
             id: `j-${lIdx}-${i}`, type: "jet", label: "ENEMY JET", mesh: ej.group,
@@ -790,7 +428,7 @@ function SkyStrikeGamePage() {
         for (let i = 0; i < (lvl.bombers || 0); i += 1) {
           const bm = createStealthBomberMesh();
           bm.rotation.y = Math.PI;
-          bm.position.set(i === 0 ? -7 : 8, 6.4 + i * 1.2, -55 - i * 14);
+          bm.position.set(i === 0 ? -7 : 8, 6.8 + i * 1.2, -56 - i * 14);
           scene.add(bm);
           enemies.push({
             id: `bm-${lIdx}-${i}`, type: "bomber", label: "B-2 BOMBER", mesh: bm,
@@ -821,36 +459,32 @@ function SkyStrikeGamePage() {
       let hudTimer = 0;
       let raf = 0;
       let last = performance.now();
-      const posAttr = oceanGeo.attributes.position;
 
       const animate = (now) => {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         const tSec = now / 1000;
-        const speedMult = phaseRef.current === "takeoff" ? 1.3 : (inputRef.current.turbo ? 1.55 : 1.0);
+        const speedMult = phaseRef.current === "takeoff"
+          ? 1.35
+          : ((inputRef.current.turbo ? 1.55 : 1.0) * jetSpec.speedMult);
 
+        oceanUniforms.uTime.value = tSec;
         if (phaseRef.current !== "idle" && phaseRef.current !== "levelup") {
-          oceanTex.offset.y -= dt * 1.15 * speedMult;
+          oceanUniforms.uSpeedOffset.value += 14 * speedMult * dt;
         }
-        for (let i = 0; i < posAttr.count; i += 1) {
-          const ox = posAttr.getX(i);
-          const oz = posAttr.getZ(i);
-          posAttr.setY(i, Math.sin(ox * 0.2 + tSec * 2.5) * 0.18 + Math.cos(oz * 0.2 + tSec * 2.1) * 0.18);
-        }
-        posAttr.needsUpdate = true;
 
         if (phaseRef.current === "playing" || phaseRef.current === "takeoff") {
           if (homeIsland.visible) {
-            homeIsland.position.z += 12 * speedMult * dt;
-            if (homeIsland.position.z > 40) homeIsland.visible = false;
+            homeIsland.position.z += 13 * speedMult * dt;
+            if (homeIsland.position.z > 45) homeIsland.visible = false;
           }
           sceneryIslands.forEach((isl) => {
-            isl.position.z += 12 * speedMult * dt;
-            if (isl.position.z > 24) isl.position.z = -160 - Math.random() * 25;
+            isl.position.z += 13 * speedMult * dt;
+            if (isl.position.z > 36) isl.position.z = -180 - Math.random() * 25;
           });
           clouds.forEach((c) => {
-            c.position.z += 9.5 * speedMult * dt;
-            if (c.position.z > 18) c.position.z = -145;
+            c.position.z += 10 * speedMult * dt;
+            if (c.position.z > 22) c.position.z = -175;
           });
         }
 
@@ -864,18 +498,17 @@ function SkyStrikeGamePage() {
           b.scale.set(1, s, 1);
         });
 
-        // Runway Takeoff Sequence from Alpha Island
         if (phaseRef.current === "takeoff") {
           takeoffTimer -= dt;
           const progress = 1 - Math.max(0, takeoffTimer) / 2.2;
           playerJet.position.z = THREE.MathUtils.lerp(2.5, 0, Math.min(1, progress * 1.4));
           if (progress > 0.35) {
             const climbP = (progress - 0.35) / 0.65;
-            playerJet.position.y = THREE.MathUtils.lerp(1.15, 4.2, climbP);
+            playerJet.position.y = THREE.MathUtils.lerp(1.25, 4.4, climbP);
             playerJet.rotation.x = THREE.MathUtils.lerp(0, 0.28, Math.sin(climbP * Math.PI));
           }
           if (takeoffTimer <= 0) {
-            playerJet.position.set(0, 4.2, 0);
+            playerJet.position.set(0, 4.4, 0);
             playerJet.rotation.set(0, 0, 0);
             phaseRef.current = "playing";
             setPhase("playing");
@@ -885,7 +518,7 @@ function SkyStrikeGamePage() {
         if (phaseRef.current === "playing") {
           const lvl = LEVELS[activeLevelIdx] || LEVELS[0];
           playerJet.position.x = THREE.MathUtils.clamp(playerJet.position.x + inputRef.current.x * 19 * speedMult * dt, -22, 22);
-          playerJet.position.y = THREE.MathUtils.clamp(playerJet.position.y + inputRef.current.y * 12 * speedMult * dt, 1.5, 10.5);
+          playerJet.position.y = THREE.MathUtils.clamp(playerJet.position.y + inputRef.current.y * 12 * speedMult * dt, 1.5, 11.0);
 
           if (rollSpin > 0) {
             const step = Math.min(rollSpin, dt * 11.5);
@@ -901,7 +534,7 @@ function SkyStrikeGamePage() {
           contrailCd -= dt;
           if (contrailCd <= 0) {
             contrailCd = inputRef.current.turbo ? 0.025 : 0.05;
-            [-1.72, 1.72].forEach((wx) => {
+            [-1.78, 1.78].forEach((wx) => {
               const offset = new THREE.Vector3(wx, 0.02, 0.95).applyEuler(playerJet.rotation);
               const dot = new THREE.Mesh(
                 new THREE.SphereGeometry(0.085, 6, 6),
@@ -924,7 +557,7 @@ function SkyStrikeGamePage() {
               );
               bMesh.position.copy(playerJet.position).add(new THREE.Vector3(wx, -0.04, -1.35));
               scene.add(bMesh);
-              bullets.push({ mesh: bMesh, vel: new THREE.Vector3(0, 0, -72), dmg: 12, homing: false });
+              bullets.push({ mesh: bMesh, vel: new THREE.Vector3(0, 0, -74), dmg: 12, homing: false });
             });
           }
 
@@ -971,7 +604,7 @@ function SkyStrikeGamePage() {
                 break;
               }
             }
-            if (hit || b.mesh.position.z < -120 || b.mesh.position.y < -1) {
+            if (hit || b.mesh.position.z < -125 || b.mesh.position.y < -1) {
               scene.remove(b.mesh);
               bullets.splice(i, 1);
             }
@@ -1100,7 +733,7 @@ function SkyStrikeGamePage() {
         for (let i = contrails.length - 1; i >= 0; i -= 1) {
           const c = contrails[i];
           c.age += dt;
-          c.mesh.position.z += 12 * speedMult * dt;
+          c.mesh.position.z += 13 * speedMult * dt;
           c.mesh.material.opacity = Math.max(0, 0.55 - c.age * 1.1);
           c.mesh.scale.setScalar(1 + c.age * 2.2);
           if (c.age > 0.5) { scene.remove(c.mesh); contrails.splice(i, 1); }
@@ -1151,14 +784,16 @@ function SkyStrikeGamePage() {
       queueMicrotask(() => setWebglError(err?.message || "3D WebGL viewport unavailable on this device."));
       return undefined;
     }
-  }, [difficulty, finishCampaign]);
+  }, [difficulty, finishCampaign, selectedJetId]);
 
   const startCampaign = useCallback(() => {
     beginGameRun();
+    const jetSpec = JET_HANGAR.find((j) => j.id === selectedJetId) || JET_HANGAR[0];
+    const startHp = Math.max(75, 100 + jetSpec.hpBonus);
     startedAtRef.current = performance.now();
-    statsRef.current = { basesDestroyed: 0, subsSunk: 0, missionsCleared: 0, score: 0, hp: 100, fuel: 100, missiles: 14 };
+    statsRef.current = { basesDestroyed: 0, subsSunk: 0, missionsCleared: 0, score: 0, hp: startHp, fuel: 100, missiles: 14 };
     setLevelIdx(0);
-    setHp(100);
+    setHp(startHp);
     setFuel(100);
     setMissiles(14);
     setScore(0);
@@ -1168,7 +803,7 @@ function SkyStrikeGamePage() {
     phaseRef.current = "takeoff";
     setPhase("takeoff");
     launchLevelRef.current?.(0);
-  }, [beginGameRun]);
+  }, [beginGameRun, selectedJetId]);
 
   const launchNextLevel = useCallback(() => {
     inputRef.current = { x: 0, y: 0, firing: false, turbo: false };
@@ -1267,7 +902,6 @@ function SkyStrikeGamePage() {
       ]} />
 
       <div className="stack" style={{ marginTop: "12px" }}>
-        {/* Live Commanding Officer Radio Comms Strip */}
         <div className="card" style={{ padding: "10px 14px", background: "#0f172a", color: "#e2e8f0", borderColor: "#1e293b", display: "flex", alignItems: "center", gap: "12px" }}>
           <div style={{
             width: "36px", height: "36px", borderRadius: "50%", flexShrink: 0,
@@ -1282,7 +916,6 @@ function SkyStrikeGamePage() {
           </div>
         </div>
 
-        {/* 3D Viewport + Officer Briefing + Takeoff + Combat HUD + Mobile Touch Joystick */}
         <div
           ref={viewportRef}
           style={{
@@ -1309,23 +942,22 @@ function SkyStrikeGamePage() {
             <div ref={mountRef} style={{ width: "100%", height: "100%" }} />
           )}
 
-          {/* Commanding Officer Briefing Overlay (Idle OR Level-Up) */}
           {(phase === "idle" || phase === "levelup") && (
             <div style={{
               position: "absolute", inset: 0, display: "grid", placeItems: "center",
-              background: "linear-gradient(180deg, rgba(15,23,42,0.35) 0%, rgba(15,23,42,0.78) 100%)",
-              padding: "16px", color: "#fff",
+              background: "linear-gradient(180deg, rgba(15,23,42,0.32) 0%, rgba(15,23,42,0.78) 100%)",
+              padding: "14px", color: "#fff", overflowY: "auto",
             }}>
               <div style={{
-                width: "min(460px, 100%)", background: "rgba(15, 23, 42, 0.9)",
-                padding: "20px", borderRadius: "16px", border: "1px solid rgba(56, 189, 248, 0.35)",
+                width: "min(490px, 100%)", background: "rgba(15, 23, 42, 0.9)",
+                padding: "18px", borderRadius: "16px", border: "1px solid rgba(56, 189, 248, 0.35)",
                 backdropFilter: "blur(10px)",
               }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "10px" }}>
                   <div style={{
-                    width: "48px", height: "48px", borderRadius: "12px",
+                    width: "46px", height: "46px", borderRadius: "12px",
                     background: "linear-gradient(135deg, #2563eb, #0ea5e9)",
-                    display: "grid", placeItems: "center", fontWeight: 900, fontSize: "16px",
+                    display: "grid", placeItems: "center", fontWeight: 900, fontSize: "15px",
                     border: "2px solid #7dd3fc",
                   }}>
                     CDR
@@ -1338,11 +970,41 @@ function SkyStrikeGamePage() {
                   </div>
                 </div>
 
-                <p style={{ margin: "0 0 12px", fontSize: "13.5px", color: "#e2e8f0", lineHeight: 1.5, background: "rgba(30, 41, 59, 0.7)", padding: "10px 12px", borderRadius: "10px", borderLeft: "3px solid #38bdf8" }}>
+                <p style={{ margin: "0 0 10px", fontSize: "13px", color: "#e2e8f0", lineHeight: 1.45, background: "rgba(30, 41, 59, 0.72)", padding: "9px 11px", borderRadius: "10px", borderLeft: "3px solid #38bdf8" }}>
                   &ldquo;{currentLevel.officerLine}&rdquo;
                 </p>
 
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "6px", marginBottom: "14px", textAlign: "center", fontSize: "11px" }}>
+                {phase === "idle" && (
+                  <div style={{ marginBottom: "12px" }}>
+                    <div style={{ fontSize: "11px", fontWeight: 700, color: "#94a3b8", marginBottom: "6px", textTransform: "uppercase" }}>Select Fighter Jet</div>
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "6px" }}>
+                      {JET_HANGAR.map((jet) => {
+                        const active = jet.id === selectedJetId;
+                        return (
+                          <button
+                            key={jet.id}
+                            type="button"
+                            onClick={() => setSelectedJetId(jet.id)}
+                            style={{
+                              textAlign: "left", padding: "7px 8px", borderRadius: "9px", cursor: "pointer",
+                              background: active ? "rgba(56, 189, 248, 0.18)" : "rgba(30, 41, 59, 0.7)",
+                              border: active ? "1.5px solid #38bdf8" : "1px solid rgba(255,255,255,0.12)",
+                              color: "#fff",
+                            }}
+                          >
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px", fontSize: "11px", fontWeight: 800 }}>
+                              <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: jet.primary, display: "inline-block" }} />
+                              <span>{jet.name.split(" ")[0]}</span>
+                            </div>
+                            <div style={{ fontSize: "10px", color: "#cbd5e1", marginTop: "2px" }}>{jet.tag}</div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "6px", marginBottom: "12px", textAlign: "center", fontSize: "11px" }}>
                   <div style={{ background: "rgba(30,41,59,0.7)", padding: "6px", borderRadius: "8px" }}>
                     <div style={{ color: "#f87171", fontWeight: 800 }}>{currentLevel.jets}</div>
                     <div style={{ color: "#94a3b8" }}>Jets</div>
@@ -1368,7 +1030,6 @@ function SkyStrikeGamePage() {
             </div>
           )}
 
-          {/* Runway Takeoff Banner */}
           {phase === "takeoff" && (
             <div style={{
               position: "absolute", top: "20px", left: "50%", transform: "translateX(-50%)",
@@ -1380,10 +1041,8 @@ function SkyStrikeGamePage() {
             </div>
           )}
 
-          {/* Active Combat HUD + Virtual Joystick + Action Buttons */}
           {phase === "playing" && (
             <div style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-              {/* Top-Left Radar + Fuel + Hull + Level Objective */}
               <div style={{ position: "absolute", top: "12px", left: "12px", display: "flex", alignItems: "flex-start", gap: "10px" }}>
                 <div style={{
                   position: "relative", width: "74px", height: "74px", borderRadius: "50%",
@@ -1435,7 +1094,6 @@ function SkyStrikeGamePage() {
                 </div>
               </div>
 
-              {/* Top-Right Speed & Missiles */}
               <div style={{
                 position: "absolute", top: "12px", right: "12px",
                 background: "rgba(15,23,42,0.75)", color: "#e2e8f0",
@@ -1446,7 +1104,6 @@ function SkyStrikeGamePage() {
                 <div style={{ fontSize: "10px", color: "#94a3b8" }}>MISSILES: {missiles}</div>
               </div>
 
-              {/* Center Horizon Crosshair */}
               <div style={{
                 position: "absolute", left: "50%", top: "48%", width: "92px", height: "2px",
                 background: "rgba(255, 255, 255, 0.55)",
@@ -1455,7 +1112,6 @@ function SkyStrikeGamePage() {
                 <div style={{ position: "absolute", left: "50%", top: "50%", width: "8px", height: "8px", borderRadius: "50%", border: "1.5px solid #38bdf8", transform: "translate(-50%, -50%)" }} />
               </div>
 
-              {/* 3D Target Lock-On Reticles */}
               {hudData.targets.map((t) => (
                 <div key={t.id} style={{
                   position: "absolute", left: `${t.x}%`, top: `${t.y}%`,
@@ -1479,7 +1135,6 @@ function SkyStrikeGamePage() {
                 </div>
               ))}
 
-              {/* Bottom-Left Mobile/Desktop Virtual Analog Joystick */}
               <div
                 ref={stickBaseRef}
                 onPointerDown={(e) => {
@@ -1513,7 +1168,6 @@ function SkyStrikeGamePage() {
                 }} />
               </div>
 
-              {/* Bottom-Right Mobile/Desktop Touch Combat Buttons */}
               <div style={{
                 pointerEvents: "auto",
                 position: "absolute", bottom: "16px", right: "16px",
