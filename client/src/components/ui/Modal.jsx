@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import Icon from "./Icon.jsx";
 
 function Modal({ title, description, onClose, children, size = "default" }) {
@@ -34,7 +35,7 @@ function Modal({ title, description, onClose, children, size = "default" }) {
     };
   }, []);
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" role="presentation" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose();
     }}>
@@ -55,7 +56,8 @@ function Modal({ title, description, onClose, children, size = "default" }) {
         </header>
         {children}
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }
 
