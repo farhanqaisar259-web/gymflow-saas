@@ -51,7 +51,12 @@ async function login({ email, password }, requestId) {
   const organizations = await repository.listOrganizations(user.id);
   return {
     ...session,
-    user: { id: user.id, email: user.email, displayName: user.display_name },
+    user: {
+      id: user.id,
+      email: user.email,
+      displayName: user.display_name,
+      isSuperAdmin: config.superAdminEmails.includes((user.email || "").toLowerCase()),
+    },
     organizations,
   };
 }
@@ -71,7 +76,12 @@ async function logout({ user, sessionToken, requestId }) {
 async function currentUser(user) {
   const organizations = await repository.listOrganizations(user.id);
   return {
-    user: { id: user.id, email: user.email, displayName: user.displayName },
+    user: {
+      id: user.id,
+      email: user.email,
+      displayName: user.displayName,
+      isSuperAdmin: Boolean(user.isSuperAdmin || config.superAdminEmails.includes((user.email || "").toLowerCase())),
+    },
     organizations,
   };
 }

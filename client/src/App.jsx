@@ -47,6 +47,8 @@ import PosPage from "./features/saas/PosPage.jsx";
 import CleanerPage from "./features/saas/CleanerPage.jsx";
 import TrainerHubPage from "./features/saas/TrainerHubPage.jsx";
 import MemberPortalPage from "./features/saas/MemberPortalPage.jsx";
+import SuperAdminLoginPage from "./features/super-admin/SuperAdminLoginPage.jsx";
+import SuperAdminDashboardPage from "./features/super-admin/SuperAdminDashboardPage.jsx";
 import "./App.css";
 
 function lazyWithRetry(importer) {
@@ -89,10 +91,12 @@ function App() {
           <AppearanceProvider>
           <Routes>
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/super-admin/login" element={<SuperAdminLoginPage />} />
             <Route path="/signup" element={<SignupPage />} />
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route index element={<RoleHomeRedirect />} />
+                <Route path="/super-admin" element={<SuperAdminDashboardPage />} />
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/gym-hub" element={<GymOpsHubPage />} />
                 <Route path="/pos" element={<PosPage />} />

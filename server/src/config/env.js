@@ -142,6 +142,12 @@ function buildConfig(environment) {
       storageRoot: path.resolve(environment.FILE_STORAGE_ROOT || path.resolve(__dirname, "../../storage")),
       maxBytes: positiveInteger(environment, "FILE_MAX_BYTES", 5 * 1024 * 1024, 25 * 1024 * 1024),
     }),
+    superAdminEmails: Object.freeze(
+      (environment.SUPER_ADMIN_EMAILS || "farhanqaisar259@gmail.com,superadmin@gymflow.io")
+        .split(",")
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean)
+    ),
   });
 }
 

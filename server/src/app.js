@@ -31,6 +31,7 @@ const reportRoutes = require("./modules/reports/reports.routes");
 const messageRoutes = require("./modules/messages/messages.routes");
 const settingsRoutes = require("./modules/settings/settings.routes");
 const saasRoutes = require("./modules/saas/saas.routes");
+const superAdminRoutes = require("./modules/super-admin/superAdmin.routes");
 const { sendData } = require("./shared/responses");
 const { AppError } = require("./shared/errors");
 const pool = require("./db/pool");
@@ -107,6 +108,7 @@ function createApp() {
   app.use("/api/v1/messages", messageRoutes);
   app.use("/api/v1/settings", settingsRoutes);
   app.use("/api/v1/saas", saasRoutes);
+  app.use("/api/v1/super-admin", superAdminRoutes);
 
   app.use(notFound);
   app.use(errorHandler);

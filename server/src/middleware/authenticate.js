@@ -20,6 +20,7 @@ async function authenticate(req, _res, next) {
       id: session.id,
       email: session.email,
       displayName: session.display_name,
+      isSuperAdmin: config.superAdminEmails.includes((session.email || "").toLowerCase()),
     };
     next();
   } catch (error) {

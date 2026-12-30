@@ -5,6 +5,7 @@ import Icon from "../components/ui/Icon.jsx";
 import { useToast } from "../components/ui/ToastContext.js";
 
 const pageTitles = [
+  ["/super-admin", "Super Admin HQ"],
   ["/dashboard", "Dashboard"],
   ["/gym-hub", "Gym SaaS Hub"],
   ["/pos", "Quick POS & Services"],
@@ -192,6 +193,7 @@ function AppLayout() {
           )}
           <div className="nav-group nav-group--primary">
             <span className="nav-group__label">Workspace</span>
+            {user?.isSuperAdmin && <NavigationLink icon="building" onNavigate={() => setMenuOpen(false)} to="/super-admin">Super Admin HQ</NavigationLink>}
             {(hasPermission("users.create") || hasPermission("members.create")) && <NavigationLink icon="building" onNavigate={() => setMenuOpen(false)} to="/gym-hub">Gym SaaS Hub</NavigationLink>}
             {(hasPermission("retail.sell") || hasPermission("pos.sell")) && <NavigationLink icon="products" onNavigate={() => setMenuOpen(false)} to="/pos">Quick POS</NavigationLink>}
             {hasPermission("cleaner.tasks.read") && <NavigationLink icon="activity" onNavigate={() => setMenuOpen(false)} to="/cleaner">Cleaner Hub</NavigationLink>}

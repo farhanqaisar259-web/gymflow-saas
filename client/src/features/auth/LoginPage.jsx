@@ -50,6 +50,9 @@ function LoginPage() {
         <p style={{ marginTop: "1rem", textAlign: "center", fontSize: "0.9rem" }}>
           New gym owner? <Link to="/signup">Start free 14-day SaaS trial</Link>
         </p>
+        <p style={{ marginTop: "0.5rem", textAlign: "center", fontSize: "0.85rem" }}>
+          Platform Owner? <Link to="/super-admin/login">Super Admin HQ Login →</Link>
+        </p>
       </section>
     </main>
   );
