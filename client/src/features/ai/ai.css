@@ -453,10 +453,14 @@
   .ai-history__content { min-height: 120px; }
   .ai-history__content .state { min-height: 160px; }
   .ai-history__empty { min-height: 140px; }
-  .ai-chat { grid-template-rows: auto minmax(420px, 60vh) auto; }
-  .ai-chat__header { align-items: flex-start; }
-  .ai-chat__tools { align-items: flex-end; flex-direction: column; }
-  .ai-chat__messages { padding: 23px 15px; }
+  .ai-chat { grid-template-rows: auto minmax(380px, 58dvh) auto; }
+  .ai-chat__header { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px; }
+  .ai-chat__tools { width: 100%; align-items: stretch; flex-direction: column; gap: 8px; }
+  .ai-chat__tools > .button { width: 100%; }
+  .ai-model-picker { width: 100%; min-width: 0; }
+  .ai-model-picker select { width: 100%; max-width: 100%; }
+  .ai-capabilities { flex-wrap: wrap; max-width: 100%; }
+  .ai-chat__messages { padding: 18px 12px; }
   .ai-composer { padding: 12px; }
 }
 
