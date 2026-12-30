@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Button from "../../components/ui/Button.jsx";
 import FormField, { Input, Select, Textarea } from "../../components/ui/FormField.jsx";
 
@@ -50,7 +51,7 @@ export default function PersonFormModal({ person = null, onClose, onSave }) {
     }
   };
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "650px", width: "100%" }}>
         <div className="modal__header">
@@ -147,6 +148,7 @@ export default function PersonFormModal({ person = null, onClose, onSave }) {
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

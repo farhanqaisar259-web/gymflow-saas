@@ -1,10 +1,11 @@
+import { createPortal } from "react-dom";
 import Badge from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
 
 export default function PersonDetailsModal({ person, onClose, onAddRoleClick, onEditClick }) {
   if (!person) return null;
 
-  return (
+  return createPortal(
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: "700px", width: "100%" }}>
         <div className="modal__header">
@@ -141,6 +142,7 @@ export default function PersonDetailsModal({ person, onClose, onAddRoleClick, on
           <Button onClick={onClose}>Close</Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
