@@ -161,33 +161,42 @@ export function createOceanShaderMesh() {
 // Soft radial-gradient cloud puff texture so clouds look volumetric, never boxy polygons
 export function makeSoftCloudTexture() {
   const c = document.createElement("canvas");
-  c.width = 128;
-  c.height = 128;
+  c.width = 256;
+  c.height = 256;
   const ctx = c.getContext("2d");
-  const grad = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
-  grad.addColorStop(0, "rgba(255, 255, 255, 0.92)");
-  grad.addColorStop(0.45, "rgba(248, 250, 252, 0.58)");
-  grad.addColorStop(0.8, "rgba(226, 232, 240, 0.16)");
-  grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 128, 128);
+  // Multi-lobe realistic cloud puff alpha mask
+  const blobs = [
+    { x: 128, y: 128, r: 96, a: 0.55 },
+    { x: 86, y: 136, r: 72, a: 0.48 },
+    { x: 170, y: 136, r: 74, a: 0.48 },
+    { x: 128, y: 98, r: 68, a: 0.52 },
+  ];
+  blobs.forEach((b) => {
+    const grad = ctx.createRadialGradient(b.x, b.y, 4, b.x, b.y, b.r);
+    grad.addColorStop(0, `rgba(255, 255, 255, ${b.a})`);
+    grad.addColorStop(0.5, `rgba(241, 245, 249, ${b.a * 0.5})`);
+    grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+  });
   return new THREE.CanvasTexture(c);
 }
 
 export function createCloudBank(tex) {
   const g = new THREE.Group();
-  const puffs = 4 + Math.floor(Math.random() * 4);
+  const puffs = 5 + Math.floor(Math.random() * 4);
   for (let i = 0; i < puffs; i += 1) {
     const mat = new THREE.SpriteMaterial({
       map: tex,
+      color: i % 2 === 0 ? "#ffffff" : "#e2e8f0",
       transparent: true,
-      opacity: 0.72 + Math.random() * 0.2,
+      opacity: 0.42 + Math.random() * 0.22,
       depthWrite: false,
     });
     const sp = new THREE.Sprite(mat);
-    const s = 9 + Math.random() * 8;
-    sp.scale.set(s * 1.6, s * 0.78, 1);
-    sp.position.set((i - puffs / 2) * 3.8, (Math.random() - 0.5) * 1.8, (Math.random() - 0.5) * 4.2);
+    const s = 14 + Math.random() * 12;
+    sp.scale.set(s * 1.9, s * 0.65, 1);
+    sp.position.set((i - puffs / 2) * 4.6, (Math.random() - 0.5) * 1.6, (Math.random() - 0.5) * 5.0);
     g.add(sp);
   }
   return g;

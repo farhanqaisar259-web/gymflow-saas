@@ -162,6 +162,8 @@ function SkyStrikeGamePage() {
   const [webglError, setWebglError] = useState(null);
   const [counts, setCounts] = useState({ total: 5, remaining: 5, bases: 1, subs: 1, jets: 3, bombers: 0 });
   const [radioMsg, setRadioMsg] = useState(LEVELS[0].officerLine);
+  const [killBanner, setKillBanner] = useState("");
+  const [missileWarning, setMissileWarning] = useState(false);
   const [hudData, setHudData] = useState({ roll: 0, pitch: 0, speedKts: 540, targets: [], radar: [] });
   const [stickKnob, setStickKnob] = useState({ x: 0, y: 0 });
   const [durationMs, setDurationMs] = useState(0);
@@ -288,10 +290,12 @@ function SkyStrikeGamePage() {
       const bullets = [];
       const smokeParticles = [];
       const contrails = [];
+      const debrisShards = [];
       const enemyShots = [];
       const explosions = [];
       let shakePower = 0;
       let rollSpin = 0;
+      let collisionCd = 0;
       let takeoffTimer = 0;
       let activeLevelIdx = 0;
 
@@ -300,36 +304,75 @@ function SkyStrikeGamePage() {
         bullets.forEach((b) => scene.remove(b.mesh));
         smokeParticles.forEach((s) => scene.remove(s.mesh));
         contrails.forEach((c) => scene.remove(c.mesh));
+        debrisShards.forEach((d) => scene.remove(d.mesh));
         enemyShots.forEach((s) => scene.remove(s.mesh));
         explosions.forEach((ex) => scene.remove(ex.mesh));
         enemies = [];
         bullets.length = 0;
         smokeParticles.length = 0;
         contrails.length = 0;
+        debrisShards.length = 0;
         enemyShots.length = 0;
         explosions.length = 0;
       };
 
-      const spawnExplosion = (pos, scale = 1) => {
+      const spawnExplosion = (pos, scale = 1, fullDestruct = false) => {
         const fireball = new THREE.Mesh(
-          new THREE.SphereGeometry(0.55 * scale, 12, 12),
-          new THREE.MeshBasicMaterial({ color: "#fb923c", transparent: true, opacity: 0.95 })
+          new THREE.SphereGeometry(0.65 * scale, 14, 14),
+          new THREE.MeshBasicMaterial({ color: "#f97316", transparent: true, opacity: 0.96 })
         );
         fireball.position.copy(pos);
         scene.add(fireball);
         explosions.push({ mesh: fireball, age: 0, scale, kind: "fire" });
 
-        if (scale >= 1.4) {
+        if (scale >= 1.2 || fullDestruct) {
+          const core = new THREE.Mesh(
+            new THREE.SphereGeometry(0.45 * scale, 12, 12),
+            new THREE.MeshBasicMaterial({ color: "#fef08a", transparent: true, opacity: 0.95 })
+          );
+          core.position.copy(pos);
+          scene.add(core);
+          explosions.push({ mesh: core, age: 0, scale: scale * 0.9, kind: "fire" });
+
           const ring = new THREE.Mesh(
-            new THREE.RingGeometry(0.35 * scale, 0.6 * scale, 24),
-            new THREE.MeshBasicMaterial({ color: "#fef08a", transparent: true, opacity: 0.85, side: THREE.DoubleSide })
+            new THREE.RingGeometry(0.45 * scale, 0.8 * scale, 28),
+            new THREE.MeshBasicMaterial({ color: "#fde047", transparent: true, opacity: 0.9, side: THREE.DoubleSide })
           );
           ring.position.copy(pos);
           ring.lookAt(camera.position);
           scene.add(ring);
           explosions.push({ mesh: ring, age: 0, scale, kind: "ring" });
-          shakePower = Math.min(0.5, shakePower + 0.28);
+
+          shakePower = Math.min(0.6, shakePower + (fullDestruct ? 0.36 : 0.2));
           playSfx("boom", mutedRef.current);
+        }
+
+        if (fullDestruct) {
+          // Spawn tumbling burning debris shards + dark smoke cloud
+          const shardCount = Math.min(14, Math.round(6 * scale));
+          for (let i = 0; i < shardCount; i += 1) {
+            const shard = new THREE.Mesh(
+              new THREE.BoxGeometry(0.28 + Math.random() * 0.35, 0.14, 0.36 + Math.random() * 0.4),
+              new THREE.MeshStandardMaterial({ color: i % 2 === 0 ? "#1e293b" : "#dc2626", metalness: 0.6, roughness: 0.4 })
+            );
+            shard.position.copy(pos);
+            scene.add(shard);
+            debrisShards.push({
+              mesh: shard,
+              vel: new THREE.Vector3((Math.random() - 0.5) * 18, 4 + Math.random() * 11, (Math.random() - 0.5) * 18),
+              rotVel: new THREE.Vector3(Math.random() * 8, Math.random() * 8, Math.random() * 8),
+              age: 0,
+            });
+          }
+          for (let i = 0; i < 6; i += 1) {
+            const sm = new THREE.Mesh(
+              new THREE.SphereGeometry(0.45 * scale, 8, 8),
+              new THREE.MeshBasicMaterial({ color: "#334155", transparent: true, opacity: 0.72 })
+            );
+            sm.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 1.4, Math.random() * 1.2, (Math.random() - 0.5) * 1.4));
+            scene.add(sm);
+            smokeParticles.push({ mesh: sm, age: 0 });
+          }
         }
       };
 
@@ -592,7 +635,7 @@ function SkyStrikeGamePage() {
                 e.hp -= b.dmg;
                 spawnExplosion(b.mesh.position, b.homing ? 1.65 : 0.7);
                 if (e.hp <= 0) {
-                  spawnExplosion(e.mesh.position, e.type === "bomber" ? 3.4 : 2.6);
+                  spawnExplosion(e.mesh.position, e.type === "bomber" ? 3.0 : 2.2, true);
                   scene.remove(e.mesh);
                   enemies.splice(j, 1);
                   const pts = e.type === "bomber" ? 650 : e.type === "base" ? 350 : e.type === "sub" ? 300 : 220;
@@ -600,6 +643,7 @@ function SkyStrikeGamePage() {
                   if (e.type === "base") statsRef.current.basesDestroyed += 1;
                   if (e.type === "sub") statsRef.current.subsSunk += 1;
                   setScore(statsRef.current.score);
+                  setKillBanner(`+${pts} ${e.label} DESTROYED!`);
                 }
                 break;
               }
@@ -612,24 +656,71 @@ function SkyStrikeGamePage() {
           if (smokeCd <= 0) smokeCd = 0.025;
 
           const dmgScale = difficulty === "hard" ? 14 : difficulty === "easy" ? 5 : 9;
-          for (const e of enemies) {
+          collisionCd = Math.max(0, collisionCd - dt);
+
+          // Ocean surface collision check
+          if (playerJet.position.y <= 0.85 && collisionCd <= 0) {
+            collisionCd = 0.85;
+            spawnExplosion(playerJet.position, 1.8, true);
+            statsRef.current.hp = Math.max(0, statsRef.current.hp - 12);
+            setHp(statsRef.current.hp);
+            playerJet.position.y = 2.0;
+            setKillBanner("WATER IMPACT! PULL UP!");
+            if (statsRef.current.hp <= 0) finishCampaign(false);
+          }
+
+          for (let ei = enemies.length - 1; ei >= 0; ei -= 1) {
+            const e = enemies[ei];
             if (e.type === "sub") {
-              e.phase += dt * 1.25 * lvl.enemySpeed;
-              e.mesh.position.y = Math.sin(e.phase) > -0.35 ? 0.15 : -0.7;
-              e.mesh.position.z += 1.5 * lvl.enemySpeed * dt;
-              if (e.mesh.position.z > -10) e.mesh.position.z = -54;
+              e.phase += dt * 1.1 * lvl.enemySpeed;
+              e.mesh.position.y = Math.sin(e.phase) > -0.65 ? 0.25 : -0.65;
+              e.mesh.position.z += 1.6 * lvl.enemySpeed * dt;
+              if (e.mesh.position.z > 4) e.mesh.position.z = -56;
             } else if (e.type === "jet" || e.type === "bomber") {
               const spd = (e.type === "bomber" ? 4.5 : 8.2) * lvl.enemySpeed;
               e.mesh.position.x += e.dir * spd * dt;
               e.mesh.rotation.z = THREE.MathUtils.lerp(e.mesh.rotation.z, e.dir * 0.45, 0.08);
               if (Math.abs(e.mesh.position.x) > 21) e.dir *= -1;
-              e.mesh.position.z += (e.type === "bomber" ? 2.1 : 3.4) * lvl.enemySpeed * dt;
-              if (e.mesh.position.z > -9) e.mesh.position.z = -58;
+              e.mesh.position.z += (e.type === "bomber" ? 2.2 : 3.6) * lvl.enemySpeed * dt;
+              if (e.mesh.position.z > 6) e.mesh.position.z = -58;
+            } else if (e.type === "base") {
+              e.mesh.position.z += 1.2 * dt;
+              if (e.mesh.position.z > 6) e.mesh.position.z = -58;
             }
+
+            // Damaged enemy smoke trail
+            if (e.hp < e.maxHp * 0.55 && Math.random() < 0.32) {
+              const dmgSm = new THREE.Mesh(
+                new THREE.SphereGeometry(0.24, 6, 6),
+                new THREE.MeshBasicMaterial({ color: "#1e293b", transparent: true, opacity: 0.65 })
+              );
+              dmgSm.position.copy(e.mesh.position);
+              scene.add(dmgSm);
+              smokeParticles.push({ mesh: dmgSm, age: 0 });
+            }
+
+            // Mid-air / object collision with player jet
+            const colRad = e.type === "bomber" ? 3.2 : e.type === "base" ? 3.0 : e.type === "sub" ? 2.4 : 2.1;
+            if (collisionCd <= 0 && playerJet.position.distanceTo(e.mesh.position) < colRad) {
+              collisionCd = 0.9;
+              spawnExplosion(playerJet.position, 2.1, true);
+              statsRef.current.hp = Math.max(0, statsRef.current.hp - 18);
+              setHp(statsRef.current.hp);
+              setKillBanner(`COLLISION WITH ${e.label}!`);
+              e.hp -= 45;
+              if (e.hp <= 0) {
+                spawnExplosion(e.mesh.position, 2.2, true);
+                scene.remove(e.mesh);
+                enemies.splice(ei, 1);
+              }
+              if (statsRef.current.hp <= 0) finishCampaign(false);
+              continue;
+            }
+
             e.fireCd -= dt;
             if (e.fireCd <= 0 && (e.type !== "sub" || e.mesh.position.y > 0)) {
               e.fireCd = ((difficulty === "hard" ? 1.5 : 2.5) + Math.random() * 1.4) / lvl.fireRate;
-              const sMesh = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 8), new THREE.MeshBasicMaterial({ color: "#ef4444" }));
+              const sMesh = new THREE.Mesh(new THREE.SphereGeometry(0.22, 8, 8), new THREE.MeshBasicMaterial({ color: "#ef4444" }));
               sMesh.position.copy(e.mesh.position).add(new THREE.Vector3(0, 0.5, 0));
               const dir = playerJet.position.clone().sub(sMesh.position).normalize();
               scene.add(sMesh);
@@ -637,12 +728,15 @@ function SkyStrikeGamePage() {
             }
           }
 
+          let incomingClose = false;
           for (let i = enemyShots.length - 1; i >= 0; i -= 1) {
             const s = enemyShots[i];
             s.mesh.position.addScaledVector(s.vel, dt);
-            if (s.mesh.position.distanceTo(playerJet.position) < 1.15) {
+            const dToPlayer = s.mesh.position.distanceTo(playerJet.position);
+            if (dToPlayer < 16 && s.mesh.position.z < playerJet.position.z) incomingClose = true;
+            if (dToPlayer < 1.25) {
               if (rollSpin <= 0.1) {
-                spawnExplosion(playerJet.position, 1.3);
+                spawnExplosion(playerJet.position, 1.4, false);
                 statsRef.current.hp = Math.max(0, statsRef.current.hp - s.dmg);
                 setHp(statsRef.current.hp);
               }
@@ -656,6 +750,7 @@ function SkyStrikeGamePage() {
               enemyShots.splice(i, 1);
             }
           }
+          setMissileWarning(incomingClose);
 
           hudTimer += dt;
           if (hudTimer >= 0.05) {
@@ -745,6 +840,18 @@ function SkyStrikeGamePage() {
           s.mesh.material.opacity = Math.max(0, 0.78 - s.age * 1.3);
           if (s.age > 0.6) { scene.remove(s.mesh); smokeParticles.splice(i, 1); }
         }
+        for (let i = debrisShards.length - 1; i >= 0; i -= 1) {
+          const d = debrisShards[i];
+          d.age += dt;
+          d.vel.y -= 16 * dt;
+          d.mesh.position.addScaledVector(d.vel, dt);
+          d.mesh.rotation.x += d.rotVel.x * dt;
+          d.mesh.rotation.y += d.rotVel.y * dt;
+          if (d.age > 1.4 || d.mesh.position.y < -0.5) {
+            scene.remove(d.mesh);
+            debrisShards.splice(i, 1);
+          }
+        }
         for (let i = explosions.length - 1; i >= 0; i -= 1) {
           const ex = explosions[i];
           ex.age += dt;
@@ -758,13 +865,14 @@ function SkyStrikeGamePage() {
           if (ex.age > 0.45) { scene.remove(ex.mesh); explosions.splice(i, 1); }
         }
 
+        // Tight chase camera locked behind player jet so jet is always visible in lower-center frame
         shakePower = Math.max(0, shakePower - dt * 1.6);
         const sx = (Math.random() - 0.5) * shakePower;
         const sy = (Math.random() - 0.5) * shakePower;
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerJet.position.x * 0.72, 0.12) + sx;
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, playerJet.position.y + 1.85, 0.12) + sy;
-        camera.position.z = 6.2;
-        camera.lookAt(playerJet.position.x * 0.45, playerJet.position.y + 0.35, -24);
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, playerJet.position.x * 0.92, 0.16) + sx;
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, playerJet.position.y + 1.55, 0.16) + sy;
+        camera.position.z = playerJet.position.z + 6.4;
+        camera.lookAt(playerJet.position.x * 0.72, playerJet.position.y + 0.35, -24);
 
         renderer.render(scene, camera);
         raf = requestAnimationFrame(animate);
@@ -1111,6 +1219,28 @@ function SkyStrikeGamePage() {
               }}>
                 <div style={{ position: "absolute", left: "50%", top: "50%", width: "8px", height: "8px", borderRadius: "50%", border: "1.5px solid #38bdf8", transform: "translate(-50%, -50%)" }} />
               </div>
+
+              {missileWarning && (
+                <div style={{
+                  position: "absolute", top: "56px", left: "50%", transform: "translateX(-50%)",
+                  background: "rgba(220, 38, 38, 0.88)", color: "#fff", padding: "4px 12px",
+                  borderRadius: "999px", fontSize: "11px", fontWeight: 900, letterSpacing: "0.08em",
+                  boxShadow: "0 0 14px rgba(239, 68, 68, 0.7)",
+                }}>
+                  MISSILE INCOMING — PRESS ROLL!
+                </div>
+              )}
+
+              {killBanner && (
+                <div style={{
+                  position: "absolute", top: "14px", left: "50%", transform: "translateX(-50%)",
+                  background: "rgba(15, 23, 42, 0.82)", color: "#facc15", padding: "4px 12px",
+                  borderRadius: "999px", fontSize: "11px", fontWeight: 800,
+                  border: "1px solid rgba(250, 204, 21, 0.4)",
+                }}>
+                  {killBanner}
+                </div>
+              )}
 
               {hudData.targets.map((t) => (
                 <div key={t.id} style={{
