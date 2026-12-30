@@ -271,7 +271,7 @@ function PowerlifterGamePage() {
       ]} />
 
       <div className="stack" style={{ marginTop: "12px" }}>
-        <div ref={mountRef} onClick={attemptLift} style={{ width: "100%", height: "290px", borderRadius: "10px", overflow: "hidden", cursor: "pointer" }} />
+        <div ref={mountRef} onPointerDown={attemptLift} style={{ width: "100%", height: "290px", borderRadius: "10px", overflow: "hidden", cursor: "pointer", touchAction: "manipulation", userSelect: "none" }} />
 
         <div style={{ background: "#0f172a", padding: "14px", borderRadius: "10px", color: "#f8fafc" }}>
           <div style={{ position: "relative", height: "22px", borderRadius: "999px", background: "#1e293b", overflow: "hidden" }}>

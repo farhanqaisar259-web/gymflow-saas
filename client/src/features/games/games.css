@@ -1403,3 +1403,21 @@ button.reaction-arena { font: inherit; cursor: pointer; }
 
 
 
+
+/* Mobile touch responsiveness across all games */
+.game-shell button,
+.snake-control,
+.emoji-bounce-control {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.snake-board,
+.emoji-bounce-arena {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}

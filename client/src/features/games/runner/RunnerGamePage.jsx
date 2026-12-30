@@ -681,11 +681,11 @@ function RunnerGamePage() {
           )}
         </div>
 
-        <div style={{ display: "flex", gap: "0.5rem", justifyContent: "center", flexWrap: "wrap" }}>
-          <Button size="sm" variant="secondary" disabled={status !== "running"} onClick={() => moveLane(-1)}>◀ Left (A)</Button>
-          <Button size="sm" variant="secondary" disabled={status !== "running"} onClick={jump}>▲ Jump (W)</Button>
-          <Button size="sm" variant="secondary" disabled={status !== "running"} onClick={slide}>▼ Slide (S)</Button>
-          <Button size="sm" variant="secondary" disabled={status !== "running"} onClick={() => moveLane(1)}>Right (D) ▶</Button>
+        <div style={{ display: "flex", gap: "0.5rem", justifyContent: "center", flexWrap: "wrap", userSelect: "none", touchAction: "manipulation" }}>
+          <Button size="sm" variant="secondary" disabled={status !== "running"} onPointerDown={() => moveLane(-1)}>◀ Left (A)</Button>
+          <Button size="sm" variant="secondary" disabled={status !== "running"} onPointerDown={jump}>▲ Jump (W)</Button>
+          <Button size="sm" variant="secondary" disabled={status !== "running"} onPointerDown={slide}>▼ Slide (S)</Button>
+          <Button size="sm" variant="secondary" disabled={status !== "running"} onPointerDown={() => moveLane(1)}>Right (D) ▶</Button>
         </div>
 
         {status === "finished" && (

@@ -56,6 +56,7 @@ function SnakeGamePage() {
   const runIdRef = useRef(0);
   const sessionRef = useRef(session);
   const persistenceRunRef = useRef(null);
+  const swipeRef = useRef(null);
 
   const config = getSnakeDifficulty(difficulty);
   const statistics = useMemo(() => calculateSnakeStatistics(session), [session]);
@@ -255,6 +256,24 @@ function SnakeGamePage() {
                 "--snake-columns": session.board.columns,
                 "--snake-rows": session.board.rows,
                 aspectRatio: `${session.board.columns} / ${session.board.rows}`,
+                touchAction: "none",
+              }}
+              onTouchStart={(e) => {
+                const t = e.touches[0];
+                swipeRef.current = { x: t.clientX, y: t.clientY };
+              }}
+              onTouchEnd={(e) => {
+                if (!swipeRef.current) return;
+                const t = e.changedTouches[0];
+                const dx = t.clientX - swipeRef.current.x;
+                const dy = t.clientY - swipeRef.current.y;
+                swipeRef.current = null;
+                if (Math.abs(dx) < 20 && Math.abs(dy) < 20) return;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                  changeDirection(dx > 0 ? SNAKE_DIRECTIONS.RIGHT : SNAKE_DIRECTIONS.LEFT);
+                } else {
+                  changeDirection(dy > 0 ? SNAKE_DIRECTIONS.DOWN : SNAKE_DIRECTIONS.UP);
+                }
               }}
             >
               {boardCells.map((cell) => {

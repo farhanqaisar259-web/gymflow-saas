@@ -49,13 +49,30 @@ import TrainerHubPage from "./features/saas/TrainerHubPage.jsx";
 import MemberPortalPage from "./features/saas/MemberPortalPage.jsx";
 import "./App.css";
 
-const ChessGamePage = lazy(() => import("./features/games/chess/ChessGamePage.jsx"));
-const LudoGamePage = lazy(() => import("./features/games/ludo/LudoGamePage.jsx"));
-const RunnerGamePage = lazy(() => import("./features/games/runner/RunnerGamePage.jsx"));
-const PowerlifterGamePage = lazy(() => import("./features/games/powerlifter/PowerlifterGamePage.jsx"));
-const BoxingGamePage = lazy(() => import("./features/games/boxing/BoxingGamePage.jsx"));
-const HoopGamePage = lazy(() => import("./features/games/hoop/HoopGamePage.jsx"));
-const FitnessQuizPage = lazy(() => import("./features/games/quiz/FitnessQuizPage.jsx"));
+function lazyWithRetry(importer) {
+  return lazy(async () => {
+    try {
+      const mod = await importer();
+      sessionStorage.removeItem("gf_chunk_retry");
+      return mod;
+    } catch (err) {
+      if (!sessionStorage.getItem("gf_chunk_retry")) {
+        sessionStorage.setItem("gf_chunk_retry", "1");
+        window.location.reload();
+        return new Promise(() => {});
+      }
+      throw err;
+    }
+  });
+}
+
+const ChessGamePage = lazyWithRetry(() => import("./features/games/chess/ChessGamePage.jsx"));
+const LudoGamePage = lazyWithRetry(() => import("./features/games/ludo/LudoGamePage.jsx"));
+const RunnerGamePage = lazyWithRetry(() => import("./features/games/runner/RunnerGamePage.jsx"));
+const PowerlifterGamePage = lazyWithRetry(() => import("./features/games/powerlifter/PowerlifterGamePage.jsx"));
+const BoxingGamePage = lazyWithRetry(() => import("./features/games/boxing/BoxingGamePage.jsx"));
+const HoopGamePage = lazyWithRetry(() => import("./features/games/hoop/HoopGamePage.jsx"));
+const FitnessQuizPage = lazyWithRetry(() => import("./features/games/quiz/FitnessQuizPage.jsx"));
 const SkyStrikeGamePage = lazy(() => import("./features/games/sky-strike/SkyStrikeGamePage.jsx"));
 
 function RoleHomeRedirect() {

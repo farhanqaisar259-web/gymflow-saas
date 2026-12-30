@@ -799,39 +799,59 @@ function SkyStrikeGamePage() {
           )}
         </div>
 
-        {/* Combat Controls */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
-          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-            <Button size="small" variant="secondary"
-              onPointerDown={() => { inputRef.current.x = -1; }} onPointerUp={() => { inputRef.current.x = 0; }} onPointerLeave={() => { inputRef.current.x = 0; }}>◀ Left</Button>
-            <Button size="small" variant="secondary"
-              onPointerDown={() => { inputRef.current.y = 1; }} onPointerUp={() => { inputRef.current.y = 0; }} onPointerLeave={() => { inputRef.current.y = 0; }}>▲ Climb</Button>
-            <Button size="small" variant="secondary"
-              onPointerDown={() => { inputRef.current.y = -1; }} onPointerUp={() => { inputRef.current.y = 0; }} onPointerLeave={() => { inputRef.current.y = 0; }}>▼ Dive</Button>
-            <Button size="small" variant="secondary"
-              onPointerDown={() => { inputRef.current.x = 1; }} onPointerUp={() => { inputRef.current.x = 0; }} onPointerLeave={() => { inputRef.current.x = 0; }}>Right ▶</Button>
+        {/* Combat Controls (Mobile + Desktop Touch-Safe) */}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", userSelect: "none", WebkitUserSelect: "none", touchAction: "none" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: "6px", flex: "1 1 240px" }}>
+            <Button size="small" variant="secondary" style={{ touchAction: "none", userSelect: "none" }}
+              onTouchStart={(e) => { e.preventDefault(); inputRef.current.x = -1; }}
+              onTouchEnd={(e) => { e.preventDefault(); inputRef.current.x = 0; }}
+              onPointerDown={() => { inputRef.current.x = -1; }} onPointerUp={() => { inputRef.current.x = 0; }} onPointerCancel={() => { inputRef.current.x = 0; }}>◀ Left</Button>
+            <Button size="small" variant="secondary" style={{ touchAction: "none", userSelect: "none" }}
+              onTouchStart={(e) => { e.preventDefault(); inputRef.current.y = 1; }}
+              onTouchEnd={(e) => { e.preventDefault(); inputRef.current.y = 0; }}
+              onPointerDown={() => { inputRef.current.y = 1; }} onPointerUp={() => { inputRef.current.y = 0; }} onPointerCancel={() => { inputRef.current.y = 0; }}>▲ Climb</Button>
+            <Button size="small" variant="secondary" style={{ touchAction: "none", userSelect: "none" }}
+              onTouchStart={(e) => { e.preventDefault(); inputRef.current.y = -1; }}
+              onTouchEnd={(e) => { e.preventDefault(); inputRef.current.y = 0; }}
+              onPointerDown={() => { inputRef.current.y = -1; }} onPointerUp={() => { inputRef.current.y = 0; }} onPointerCancel={() => { inputRef.current.y = 0; }}>▼ Dive</Button>
+            <Button size="small" variant="secondary" style={{ touchAction: "none", userSelect: "none" }}
+              onTouchStart={(e) => { e.preventDefault(); inputRef.current.x = 1; }}
+              onTouchEnd={(e) => { e.preventDefault(); inputRef.current.x = 0; }}
+              onPointerDown={() => { inputRef.current.x = 1; }} onPointerUp={() => { inputRef.current.x = 0; }} onPointerCancel={() => { inputRef.current.x = 0; }}>Right ▶</Button>
           </div>
 
-          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", flex: "1 1 240px", justifyContent: "flex-end" }}>
             {phase === "playing" ? (
               <>
                 <Button
+                  style={{ touchAction: "none", userSelect: "none" }}
+                  onTouchStart={(e) => { e.preventDefault(); inputRef.current.firing = true; }}
+                  onTouchEnd={(e) => { e.preventDefault(); inputRef.current.firing = false; }}
                   onPointerDown={() => { inputRef.current.firing = true; }}
                   onPointerUp={() => { inputRef.current.firing = false; }}
-                  onPointerLeave={() => { inputRef.current.firing = false; }}
+                  onPointerCancel={() => { inputRef.current.firing = false; }}
                 >
                   Cannon (Space)
                 </Button>
-                <Button variant="danger" disabled={missiles <= 0} onClick={() => fireMissileRef.current?.()}>
-                  Fire Missile (M) [{missiles}]
+                <Button
+                  variant="danger"
+                  disabled={missiles <= 0}
+                  style={{ touchAction: "manipulation", userSelect: "none" }}
+                  onTouchStart={(e) => { e.preventDefault(); fireMissileRef.current?.(); }}
+                  onClick={() => fireMissileRef.current?.()}
+                >
+                  Fire Missile ({missiles})
                 </Button>
                 <Button
                   variant={turbo ? "primary" : "secondary"}
+                  style={{ touchAction: "none", userSelect: "none" }}
+                  onTouchStart={(e) => { e.preventDefault(); inputRef.current.turbo = true; setTurbo(true); }}
+                  onTouchEnd={(e) => { e.preventDefault(); inputRef.current.turbo = false; setTurbo(false); }}
                   onPointerDown={() => { inputRef.current.turbo = true; setTurbo(true); }}
                   onPointerUp={() => { inputRef.current.turbo = false; setTurbo(false); }}
-                  onPointerLeave={() => { inputRef.current.turbo = false; setTurbo(false); }}
+                  onPointerCancel={() => { inputRef.current.turbo = false; setTurbo(false); }}
                 >
-                  Afterburner
+                  Turbo
                 </Button>
               </>
             ) : (
