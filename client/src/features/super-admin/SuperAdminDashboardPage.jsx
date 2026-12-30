@@ -6,12 +6,17 @@ import Badge from "../../components/ui/Badge.jsx";
 import Button from "../../components/ui/Button.jsx";
 import EmptyState from "../../components/ui/EmptyState.jsx";
 import ErrorState from "../../components/ui/ErrorState.jsx";
-import { Input, Select } from "../../components/ui/FormField.jsx";
+import FormField, { Input, Select } from "../../components/ui/FormField.jsx";
 import LoadingState from "../../components/ui/LoadingState.jsx";
+import Modal from "../../components/ui/Modal.jsx";
 import PageHeader from "../../components/ui/PageHeader.jsx";
 import { useToast } from "../../components/ui/ToastContext.js";
 
-const PLANS = ["starter", "growth", "pro", "enterprise"];
+const PLANS = [
+  { id: "starter", label: "Starter ($29/mo)" },
+  { id: "pro", label: "Pro ($59/mo)" },
+  { id: "enterprise", label: "Enterprise ($119/mo)" },
+];
 
 function SuperAdminDashboardPage() {
   const { user } = useAuth();
@@ -24,6 +29,17 @@ function SuperAdminDashboardPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [busyId, setBusyId] = useState(null);
+  const [onboardOpen, setOnboardOpen] = useState(false);
+  const [onboardForm, setOnboardForm] = useState({
+    gymName: "",
+    ownerName: "",
+    email: "",
+    phone: "",
+    password: "",
+    plan: "pro",
+    activatePaid: true,
+  });
+  const [onboardSubmitting, setOnboardSubmitting] = useState(false);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -91,6 +107,25 @@ function SuperAdminDashboardPage() {
     }
   };
 
+  const handleOnboardSubmit = async (e) => {
+    e.preventDefault();
+    setOnboardSubmitting(true);
+    try {
+      await apiRequest("/api/v1/super-admin/organizations", {
+        method: "POST",
+        body: onboardForm,
+      });
+      showToast(`Onboarded ${onboardForm.gymName} successfully!`, "success");
+      setOnboardOpen(false);
+      setOnboardForm({ gymName: "", ownerName: "", email: "", phone: "", password: "", plan: "pro", activatePaid: true });
+      await loadAll();
+    } catch (err) {
+      showToast(err.message || "Failed to onboard gym", "error");
+    } finally {
+      setOnboardSubmitting(false);
+    }
+  };
+
   const toggleUserStatus = async (targetUser) => {
     const nextStatus = targetUser.status === "active" ? "suspended" : "active";
     setBusyId(`usr-${targetUser.id}`);
@@ -117,9 +152,10 @@ function SuperAdminDashboardPage() {
     <div className="stack">
       <PageHeader
         title="Super Admin HQ"
-        subtitle="Platform-wide control over all Gyms, Gym Admins, SaaS Plans, and User Accounts."
+        subtitle="SaaS Revenue, Gym Onboarding, Subscriptions & Platform Control."
         actions={
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <Button onClick={() => setOnboardOpen(true)}>+ Onboard New Gym</Button>
             <Button variant={tab === "gyms" ? "primary" : "secondary"} onClick={() => setTab("gyms")}>
               All Gyms ({overview.organizations?.length || 0})
             </Button>
@@ -132,12 +168,12 @@ function SuperAdminDashboardPage() {
       />
 
       <div className="stats-grid">
-        <div className="stat-card"><span>Total Gyms</span><strong>{k.totalGyms ?? 0}</strong></div>
-        <div className="stat-card"><span>Active Gyms</span><strong>{k.activeGyms ?? 0}</strong></div>
-        <div className="stat-card"><span>Suspended Gyms</span><strong>{k.suspendedGyms ?? 0}</strong></div>
-        <div className="stat-card"><span>Platform Users</span><strong>{k.totalUsers ?? 0}</strong></div>
+        <div className="stat-card"><span>Monthly Recurring Revenue (MRR)</span><strong>${k.mrrUsd ?? 0}/mo</strong></div>
+        <div className="stat-card"><span>Annual Run Rate (ARR)</span><strong>${k.arrUsd ?? 0}/yr</strong></div>
+        <div className="stat-card"><span>Paid / Trial Gyms</span><strong>{k.paidGyms ?? 0} Paid · {k.trialGyms ?? 0} Trial</strong></div>
+        <div className="stat-card"><span>Expiring Trials (7d)</span><strong>{k.expiringSoon ?? 0}</strong></div>
+        <div className="stat-card"><span>Total Gyms</span><strong>{k.totalGyms ?? 0} ({k.suspendedGyms ?? 0} Suspended)</strong></div>
         <div className="stat-card"><span>Total Gym Members</span><strong>{k.totalMembers ?? 0}</strong></div>
-        <div className="stat-card"><span>Active Subscriptions</span><strong>{k.activeSubscriptions ?? 0}</strong></div>
       </div>
 
       <section className="panel">
@@ -157,7 +193,7 @@ function SuperAdminDashboardPage() {
 
         {tab === "gyms" ? (
           filteredOrgs.length === 0 ? (
-            <EmptyState title="No gyms found" message="Try clearing your search or status filter." />
+            <EmptyState title="No gyms found" message="Try clearing your search or onboard a new gym." />
           ) : (
             <div className="table-wrap">
               <table className="table">
@@ -165,9 +201,9 @@ function SuperAdminDashboardPage() {
                   <tr>
                     <th>Gym</th>
                     <th>Owner / Admin</th>
-                    <th>Members</th>
-                    <th>Staff</th>
+                    <th>Usage</th>
                     <th>SaaS Plan</th>
+                    <th>Billing</th>
                     <th>Status</th>
                     <th>Actions</th>
                   </tr>
@@ -183,17 +219,29 @@ function SuperAdminDashboardPage() {
                         <div>{org.ownerName}</div>
                         <div style={{ fontSize: "12px", color: "var(--muted)" }}>{org.ownerEmail}</div>
                       </td>
-                      <td>{org.memberCount}</td>
-                      <td>{org.staffCount}</td>
+                      <td>
+                        <div>{org.memberCount} / {org.maxMembers ?? "∞"} members</div>
+                        <div style={{ fontSize: "12px", color: "var(--muted)" }}>{org.staffCount} staff</div>
+                      </td>
                       <td>
                         <Select
                           value={org.saasPlan}
                           disabled={busyId === `org-${org.id}`}
                           onChange={(e) => updateOrg(org.id, { saasPlan: e.target.value }, `${org.name} plan updated to ${e.target.value}.`)}
-                          style={{ minWidth: "120px" }}
+                          style={{ minWidth: "155px" }}
                         >
-                          {PLANS.map((p) => <option key={p} value={p}>{p.toUpperCase()}</option>)}
+                          {PLANS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
                         </Select>
+                      </td>
+                      <td>
+                        <Badge tone={org.saasStatus === "active" ? "success" : org.saasStatus === "trialing" ? "info" : "danger"}>
+                          {org.saasStatus}
+                        </Badge>
+                        {org.trialEndsAt && (
+                          <div style={{ fontSize: "11px", color: "var(--muted)", marginTop: "3px" }}>
+                            Ends {new Date(org.trialEndsAt).toLocaleDateString()}
+                          </div>
+                        )}
                       </td>
                       <td>
                         <Badge tone={org.status === "active" ? "success" : "danger"}>{org.status}</Badge>
@@ -202,7 +250,19 @@ function SuperAdminDashboardPage() {
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                           <Button
                             size="small"
-                            variant={org.status === "active" ? "danger-ghost" : "primary"}
+                            variant="primary"
+                            disabled={busyId === `org-${org.id}`}
+                            onClick={() => updateOrg(
+                              org.id,
+                              { status: "active", saasStatus: "active", extendTrialDays: 30 },
+                              `Recorded 30-day paid renewal for ${org.name}.`
+                            )}
+                          >
+                            Mark Paid (+30d)
+                          </Button>
+                          <Button
+                            size="small"
+                            variant={org.status === "active" ? "danger-ghost" : "secondary"}
                             disabled={busyId === `org-${org.id}`}
                             onClick={() => updateOrg(
                               org.id,
@@ -211,14 +271,6 @@ function SuperAdminDashboardPage() {
                             )}
                           >
                             {org.status === "active" ? "Suspend" : "Activate"}
-                          </Button>
-                          <Button
-                            size="small"
-                            variant="secondary"
-                            disabled={busyId === `org-${org.id}`}
-                            onClick={() => updateOrg(org.id, { extendTrialDays: 14 }, `Extended trial by 14 days for ${org.name}.`)}
-                          >
-                            +14d Trial
                           </Button>
                         </div>
                       </td>
@@ -266,6 +318,41 @@ function SuperAdminDashboardPage() {
           </div>
         )}
       </section>
+
+      {onboardOpen && (
+        <Modal title="Onboard New Gym & Owner" onClose={() => setOnboardOpen(false)}>
+          <form onSubmit={handleOnboardSubmit} className="stack">
+            <FormField label="Gym Name">
+              <Input required value={onboardForm.gymName} onChange={(e) => setOnboardForm({ ...onboardForm, gymName: e.target.value })} placeholder="e.g. Iron Peak Fitness" />
+            </FormField>
+            <FormField label="Owner Full Name">
+              <Input required value={onboardForm.ownerName} onChange={(e) => setOnboardForm({ ...onboardForm, ownerName: e.target.value })} placeholder="e.g. Ali Khan" />
+            </FormField>
+            <FormField label="Owner Email (Login)">
+              <Input required type="email" value={onboardForm.email} onChange={(e) => setOnboardForm({ ...onboardForm, email: e.target.value })} placeholder="owner@ironpeak.com" />
+            </FormField>
+            <FormField label="Phone">
+              <Input value={onboardForm.phone} onChange={(e) => setOnboardForm({ ...onboardForm, phone: e.target.value })} placeholder="+92 300 1234567" />
+            </FormField>
+            <FormField label="Initial Password">
+              <Input required type="password" value={onboardForm.password} onChange={(e) => setOnboardForm({ ...onboardForm, password: e.target.value })} placeholder="Min 10 chars, upper/lower/digit" />
+            </FormField>
+            <FormField label="SaaS Plan">
+              <Select value={onboardForm.plan} onChange={(e) => setOnboardForm({ ...onboardForm, plan: e.target.value })}>
+                {PLANS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
+              </Select>
+            </FormField>
+            <label style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "13px" }}>
+              <input type="checkbox" checked={onboardForm.activatePaid} onChange={(e) => setOnboardForm({ ...onboardForm, activatePaid: e.target.checked })} />
+              <span>Mark as Paid Active immediately (30 days) instead of 14-day trial</span>
+            </label>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <Button type="button" variant="secondary" onClick={() => setOnboardOpen(false)}>Cancel</Button>
+              <Button type="submit" disabled={onboardSubmitting}>{onboardSubmitting ? "Creating..." : "Create Gym & Admin"}</Button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

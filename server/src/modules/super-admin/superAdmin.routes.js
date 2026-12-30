@@ -25,6 +25,14 @@ router.get("/overview", async (_req, res, next) => {
   }
 });
 
+router.post("/organizations", requireCsrf, async (req, res, next) => {
+  try {
+    return sendData(res, await service.onboardGym(req.body), 201);
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.patch("/organizations/:id", requireCsrf, async (req, res, next) => {
   try {
     const id = positiveInteger(req.params.id, "organizationId");

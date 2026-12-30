@@ -1,7 +1,9 @@
 const pool = require("../../db/pool");
 const { NotFoundError, ValidationError } = require("../../shared/errors");
+const { SAAS_PLANS } = require("../saas/saas.plans");
+const saasService = require("../saas/saas.service");
 
-const VALID_PLANS = new Set(["starter", "growth", "pro", "enterprise"]);
+const VALID_PLANS = new Set(Object.keys(SAAS_PLANS));
 const VALID_ORG_STATUSES = new Set(["active", "suspended"]);
 const VALID_SAAS_STATUSES = new Set(["active", "trialing", "suspended", "cancelled"]);
 const VALID_USER_STATUSES = new Set(["active", "suspended"]);
@@ -52,31 +54,76 @@ async function getOverview() {
     `),
   ]);
 
-  const k = kpiRows.rows[0] || {};
-  return {
-    kpis: {
-      totalGyms: Number(k.total_gyms || 0),
-      activeGyms: Number(k.active_gyms || 0),
-      suspendedGyms: Number(k.suspended_gyms || 0),
-      totalUsers: Number(k.total_users || 0),
-      totalMembers: Number(k.total_members || 0),
-      activeSubscriptions: Number(k.active_subscriptions || 0),
-    },
-    organizations: orgRows.rows.map((row) => ({
+  const now = Date.now();
+  const sevenDaysMs = 7 * 24 * 60 * 60 * 1000;
+  let mrrUsd = 0;
+  let paidGyms = 0;
+  let trialGyms = 0;
+  let expiringSoon = 0;
+
+  const organizations = orgRows.rows.map((row) => {
+    const planKey = VALID_PLANS.has(row.saas_plan) ? row.saas_plan : "starter";
+    const planInfo = SAAS_PLANS[planKey];
+    const saasStatus = row.saas_status || "trialing";
+    if (row.status === "active" && saasStatus === "active") {
+      mrrUsd += planInfo.priceMonthly;
+      paidGyms += 1;
+    } else if (row.status === "active" && saasStatus === "trialing") {
+      trialGyms += 1;
+      if (row.trial_ends_at) {
+        const diff = new Date(row.trial_ends_at).getTime() - now;
+        if (diff > 0 && diff <= sevenDaysMs) expiringSoon += 1;
+      }
+    }
+
+    return {
       id: row.id,
       name: row.name,
       slug: row.slug,
       status: row.status,
-      saasPlan: row.saas_plan || "starter",
-      saasStatus: row.saas_status || "trialing",
+      saasPlan: planKey,
+      planPrice: planInfo.priceMonthly,
+      maxMembers: planInfo.maxMembers,
+      saasStatus,
       trialEndsAt: row.trial_ends_at,
       createdAt: row.created_at,
       memberCount: Number(row.member_count || 0),
       staffCount: Number(row.staff_count || 0),
       ownerEmail: row.owner_email || "—",
       ownerName: row.owner_name || "—",
-    })),
+    };
+  });
+
+  const k = kpiRows.rows[0] || {};
+  return {
+    plans: Object.values(SAAS_PLANS),
+    kpis: {
+      totalGyms: Number(k.total_gyms || 0),
+      activeGyms: Number(k.active_gyms || 0),
+      suspendedGyms: Number(k.suspended_gyms || 0),
+      paidGyms,
+      trialGyms,
+      expiringSoon,
+      mrrUsd,
+      arrUsd: mrrUsd * 12,
+      totalUsers: Number(k.total_users || 0),
+      totalMembers: Number(k.total_members || 0),
+      activeSubscriptions: Number(k.active_subscriptions || 0),
+    },
+    organizations,
   };
+}
+
+async function onboardGym(payload = {}) {
+  const result = await saasService.signupGym(payload);
+  if (payload.activatePaid) {
+    const nextMonth = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    await pool.query(
+      "UPDATE organizations SET status = 'active', saas_status = 'active', trial_ends_at = ? WHERE id = ?",
+      [nextMonth, result.organization.id]
+    );
+  }
+  return result;
 }
 
 async function updateOrganization(orgId, payload = {}) {
@@ -92,7 +139,7 @@ async function updateOrganization(orgId, payload = {}) {
     params.push(payload.status);
   }
   if (payload.saasPlan !== undefined) {
-    if (!VALID_PLANS.has(payload.saasPlan)) throw new ValidationError("Invalid SaaS plan.");
+    if (!VALID_PLANS.has(payload.saasPlan)) throw new ValidationError("Invalid SaaS plan (starter, pro, enterprise).");
     updates.push("saas_plan = ?");
     params.push(payload.saasPlan);
   }
@@ -173,6 +220,7 @@ async function updateUserStatus(userId, actorUserId, status) {
 
 module.exports = {
   getOverview,
+  onboardGym,
   updateOrganization,
   listUsers,
   updateUserStatus,
