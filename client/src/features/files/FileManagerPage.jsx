@@ -70,6 +70,9 @@ export default function FileManagerPage() {
       setTrashing((current) => ({ ...current, busy: false, error: requestError.message }));
     }
   };
+  if (loading && !data.files.length && !data.folders.length && !search) {
+    return <LoadingState fullPage label="Loading files..." />;
+  }
   return <><PageHeader eyebrow="Documents" title="File manager" description="Search, organize, rename and safely download tenant-scoped documents." actions={manage && <label className="button">Upload file<input className="sr-only" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt,.csv" onChange={upload} /></label>} />
     <section className="panel stack">
       <div className="toolbar"><label>Search<input className="control" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search all documents" /></label>{!search && <nav aria-label="Folder path"><Button variant="ghost" onClick={() => setPath([])}>Root</Button>{path.map((folder, index) => <Button key={folder.id} variant="ghost" onClick={() => setPath(path.slice(0, index + 1))}>/ {folder.name}</Button>)}</nav>}</div>

@@ -73,6 +73,10 @@ function ProductsPage() {
 
   const totalPages = Math.max(1, Math.ceil(meta.total / meta.pageSize));
 
+  if (loading && products.length === 0 && !query.search) {
+    return <LoadingState fullPage label="Loading products..." />;
+  }
+
   return (
     <>
       <PageHeader eyebrow="Catalog" title="Products" description="Manage the existing product records through the secured API." actions={hasPermission("products.create") && <Button onClick={() => setEditing(null)}>Add product</Button>} />

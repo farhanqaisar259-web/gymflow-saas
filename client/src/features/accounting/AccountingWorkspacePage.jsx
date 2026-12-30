@@ -126,6 +126,8 @@ export default function AccountingWorkspacePage() {
     }
   };
 
+  if (loading) return <LoadingState fullPage label="Loading accounting workspace..." />;
+
   return <div className="stack">
     <header className="page-heading"><div><p className="eyebrow">Accounting engine</p><h1>Chart of accounts & vouchers</h1><p>Draft, reopen, validate and post tenant-scoped double-entry vouchers.</p></div></header>
     {loading ? <section className="panel"><LoadingState label="Loading accounting workspace..." /></section> : loadError ?

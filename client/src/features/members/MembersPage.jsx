@@ -205,6 +205,10 @@ function MembersPage() {
   const visibleMembers = loadedOrganizationId === activeOrganizationId ? members : [];
   const listLoading = loading || loadedOrganizationId !== activeOrganizationId;
 
+  if (listLoading && visibleMembers.length === 0 && !query.search && !query.status) {
+    return <LoadingState fullPage label="Loading members..." />;
+  }
+
   return (
     <>
       <PageHeader

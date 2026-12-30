@@ -111,6 +111,10 @@ function PlansPage() {
   const visibleConfirmation = confirmation?.organizationId === activeOrganizationId ? confirmation : null;
   const totalPages = Math.max(1, Math.ceil(meta.total / meta.pageSize));
 
+  if (listLoading && visiblePlans.length === 0 && !query.search && !query.status) {
+    return <LoadingState fullPage label="Loading membership plans..." />;
+  }
+
   return (
     <>
       <PageHeader eyebrow="Gym operations" title="Membership plans"

@@ -86,6 +86,10 @@ export default function PeoplePage() {
     await load();
   };
 
+  if (loading && people.length === 0 && !query.search && !query.roleFilter) {
+    return <LoadingState fullPage label="Loading people directory..." />;
+  }
+
   return (
     <div className="page-shell">
       <PageHeader

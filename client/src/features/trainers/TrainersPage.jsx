@@ -30,6 +30,8 @@ export default function TrainersPage() {
     return () => clearTimeout(timer);
   }, [activeOrganizationId, load]);
 
+  if (loading && rows.length === 0) return <LoadingState fullPage label="Loading trainer profiles..." />;
+
   return <div className="stack">
     <header className="page-heading"><div><p className="eyebrow">Gym operations</p><h1>Trainers</h1><p>Employee-linked trainer profiles, availability and member assignments.</p></div></header>
     <section className="panel">

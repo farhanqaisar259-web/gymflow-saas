@@ -53,6 +53,10 @@ export default function HrOperationsPage() {
     }
   };
 
+  if (loading && employees.length === 0 && !search) {
+    return <LoadingState fullPage label="Loading employee records..." />;
+  }
+
   return <div className="stack">
     <header className="page-heading"><div><p className="eyebrow">Human resources</p><h1>Employees & organization</h1><p>Shared-identity employees, designations, attendance, leave, payroll and loan operations.</p></div></header>
     {loading ? <section className="panel"><LoadingState label="Loading employee records..." /></section> : error ?

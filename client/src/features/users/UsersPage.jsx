@@ -62,6 +62,9 @@ function UsersPage() {
     status: hasPermission("users.status.manage"), reset: hasPermission("users.password_reset") };
   const canManage = permissions.update || permissions.roles || permissions.status;
   const pages = Math.max(1, Math.ceil(meta.total / meta.pageSize));
+  if (loading && users.length === 0 && !query.search) {
+    return <LoadingState fullPage label="Loading users..." />;
+  }
   return <>
     <PageHeader eyebrow="Access control" title="Users" description="Create and manage staff login accounts."
       actions={hasPermission("users.create") && <Button disabled={!roles.length} onClick={() => setCreating(true)}>Create user</Button>} />
