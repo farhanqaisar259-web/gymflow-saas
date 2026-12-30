@@ -105,6 +105,13 @@ function DashboardPage() {
         eyebrow="Dashboard"
         title={`Welcome back, ${user.displayName.split(" ")[0]}`}
         description={`A current overview of ${dashboard?.organization.name || activeOrganization?.name}.`}
+        actions={
+          <>
+            {hasPermission("admissions.create") && <Link className="button button--primary button--small" to="/admissions">New Admission</Link>}
+            {hasPermission("attendance.check_in") && <Link className="button button--secondary button--small" to="/attendance">Check-In</Link>}
+            {(hasPermission("retail.sell") || hasPermission("pos.sell")) && <Link className="button button--secondary button--small" to="/pos">Quick POS</Link>}
+          </>
+        }
       />
 
       {error && <div className="dashboard-inline-error" role="alert">Dashboard refresh failed. <button onClick={() => load({ force: true })}>Try again</button></div>}

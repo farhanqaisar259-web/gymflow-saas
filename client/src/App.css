@@ -485,9 +485,15 @@ tbody tr:last-child td { border-bottom: 0; }
   .account-menu__identity { display: none; }
   .page { padding: 22px 14px; }
   .page-header { align-items: flex-start; flex-direction: column; }
-  .page-header__actions, .page-header__actions .button { width: 100%; }
-  .page-header__actions { justify-content: flex-start; }
-  .metric-grid, .dashboard-grid, .dashboard-grid--balanced { grid-template-columns: 1fr; }
+  .page-header__actions { justify-content: flex-start; display: flex; flex-wrap: wrap; gap: 6px; }
+  .page-header__actions .button { width: auto; flex: 1 1 auto; min-height: 38px; padding: 7px 10px; font-size: 12.5px; }
+  .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .metric-card { padding: 12px; gap: 10px; flex-direction: column; align-items: flex-start; }
+  .metric-card__icon { width: 32px; height: 32px; }
+  .metric-card__value { font-size: 22px; line-height: 1.1; }
+  .metric-card__label { font-size: 12px; }
+  .metric-card__detail { font-size: 11px; }
+  .dashboard-grid, .dashboard-grid--balanced { grid-template-columns: 1fr; gap: 12px; }
   .dashboard-panel--activity { grid-row: auto; }
   .activity-list li { grid-template-columns: 1fr; gap: 5px; }
   .activity-list time { white-space: normal; }
