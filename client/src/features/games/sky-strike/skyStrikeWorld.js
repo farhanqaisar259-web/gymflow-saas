@@ -82,6 +82,7 @@ export function createRealisticMountainIsland({ seed = 1, snowy = true, scale = 
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
   mesh.castShadow = true;
+  mesh.userData = { hitRadius: size * 0.24, peakHeight: 8.5 * scale };
   return mesh;
 }
 

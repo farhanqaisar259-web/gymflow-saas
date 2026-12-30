@@ -215,47 +215,51 @@ export function createStealthBomberMesh() {
 
 export function createSubmarineMesh() {
   const g = new THREE.Group();
-  const hullMat = new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.72, roughness: 0.3 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: "#475569", metalness: 0.65, roughness: 0.35 });
+  const hullMat = new THREE.MeshStandardMaterial({ color: "#475569", metalness: 0.65, roughness: 0.32 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: "#94a3b8", metalness: 0.55, roughness: 0.38 });
+  const stripeMat = new THREE.MeshBasicMaterial({ color: "#f97316" });
   const redMat = new THREE.MeshBasicMaterial({ color: "#ef4444" });
 
-  // Larger unmistakable submarine hull + conning tower + periscope
-  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(0.78, 5.2, 10, 18), hullMat);
+  // High-visibility naval submarine cruising on ocean surface
+  const hull = new THREE.Mesh(new THREE.CapsuleGeometry(0.95, 6.2, 10, 18), hullMat);
   hull.rotation.x = Math.PI / 2;
-  hull.position.y = 0.2;
+  hull.position.y = 0.35;
   hull.castShadow = true;
   g.add(hull);
 
-  const deck = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.25, 4.4), trimMat);
-  deck.position.set(0, 0.85, 0);
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 5.2), deckMat);
+  deck.position.set(0, 1.15, 0);
   g.add(deck);
 
-  const tower = new THREE.Mesh(new THREE.BoxGeometry(0.58, 1.15, 1.45), hullMat);
-  tower.position.set(0, 1.35, -0.2);
+  const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.14, 3.8), stripeMat);
+  stripe.position.set(0, 1.05, 0);
+  g.add(stripe);
+
+  const tower = new THREE.Mesh(new THREE.BoxGeometry(0.72, 1.45, 1.75), hullMat);
+  tower.position.set(0, 1.8, -0.2);
   tower.castShadow = true;
   g.add(tower);
 
-  const periscope = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.75, 8), trimMat);
-  periscope.position.set(0, 2.15, -0.35);
+  const periscope = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.9, 8), deckMat);
+  periscope.position.set(0, 2.8, -0.35);
   g.add(periscope);
 
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), redMat);
-  beacon.position.set(0, 2.55, -0.35);
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), redMat);
+  beacon.position.set(0, 3.25, -0.35);
   g.add(beacon);
 
-  // Twin water wake rings
   const wake1 = new THREE.Mesh(
-    new THREE.RingGeometry(1.3, 2.35, 28),
-    new THREE.MeshBasicMaterial({ color: "#e0f2fe", transparent: true, opacity: 0.62, side: THREE.DoubleSide })
+    new THREE.RingGeometry(1.6, 2.8, 28),
+    new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.72, side: THREE.DoubleSide })
   );
   wake1.rotation.x = -Math.PI / 2;
-  wake1.position.y = 0.12;
+  wake1.position.y = 0.14;
   const wake2 = new THREE.Mesh(
-    new THREE.RingGeometry(2.5, 3.1, 28),
-    new THREE.MeshBasicMaterial({ color: "#bae6fd", transparent: true, opacity: 0.32, side: THREE.DoubleSide })
+    new THREE.RingGeometry(3.0, 3.8, 28),
+    new THREE.MeshBasicMaterial({ color: "#e0f2fe", transparent: true, opacity: 0.4, side: THREE.DoubleSide })
   );
   wake2.rotation.x = -Math.PI / 2;
-  wake2.position.y = 0.1;
+  wake2.position.y = 0.12;
   g.add(wake1, wake2);
   return g;
 }

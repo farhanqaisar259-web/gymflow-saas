@@ -256,16 +256,18 @@ function SkyStrikeGamePage() {
       homeIsland.position.set(0, 0, -2);
       scene.add(homeIsland);
 
-      // Realistic FBM heightmap mountain islands (snow-capped + tropical)
+      // Realistic FBM heightmap mountain islands (some inside flight corridor to dodge, some flanking)
       const sceneryIslands = [];
       for (let i = 0; i < 12; i += 1) {
+        const isCorridor = i % 3 === 1;
         const isl = createRealisticMountainIsland({
           seed: i + 2,
           snowy: i % 2 === 0,
-          scale: 0.75 + (i % 3) * 0.25,
+          scale: isCorridor ? 0.42 : 0.78 + (i % 3) * 0.22,
         });
         const side = i % 2 === 0 ? -1 : 1;
-        isl.position.set(side * (28 + Math.random() * 55), 0, -32 - i * 16);
+        const xPos = isCorridor ? side * (7 + Math.random() * 11) : side * (28 + Math.random() * 48);
+        isl.position.set(xPos, 0, -38 - i * 16);
         scene.add(isl);
         sceneryIslands.push(isl);
       }
@@ -297,6 +299,8 @@ function SkyStrikeGamePage() {
       let rollSpin = 0;
       let collisionCd = 0;
       let takeoffTimer = 0;
+      let crashTimer = 0;
+      let crashSmokeCd = 0;
       let activeLevelIdx = 0;
 
       const clearAll = () => {
@@ -425,11 +429,13 @@ function SkyStrikeGamePage() {
         activeLevelIdx = lIdx;
         const lvl = LEVELS[lIdx] || LEVELS[0];
 
+        playerJet.visible = true;
         homeIsland.visible = true;
         homeIsland.position.set(0, 0, -2);
         playerJet.position.set(0, 1.25, 2.5);
         playerJet.rotation.set(0, 0, 0);
         takeoffTimer = 2.2;
+        crashTimer = 0;
         playSfx("takeoff", mutedRef.current);
 
         for (let i = 0; i < lvl.bases; i += 1) {
@@ -444,7 +450,7 @@ function SkyStrikeGamePage() {
         }
         for (let i = 0; i < lvl.subs; i += 1) {
           const mesh = createSubmarineMesh();
-          mesh.position.set((Math.random() - 0.5) * 34, 0.15, -32 - i * 14);
+          mesh.position.set((Math.random() - 0.5) * 28, 0.25, -24 - i * 12);
           scene.add(mesh);
           enemies.push({
             id: `s-${lIdx}-${i}`, type: "sub", label: "SUBMARINE", mesh,
@@ -503,6 +509,18 @@ function SkyStrikeGamePage() {
       let raf = 0;
       let last = performance.now();
 
+      const triggerPlayerCrash = (reason) => {
+        if (phaseRef.current === "crashing" || phaseRef.current === "finished") return;
+        statsRef.current.hp = 0;
+        setHp(0);
+        setKillBanner(reason);
+        setMissileWarning(false);
+        spawnExplosion(playerJet.position, 2.6, true);
+        crashTimer = 1.85;
+        phaseRef.current = "crashing";
+        setPhase("crashing");
+      };
+
       const animate = (now) => {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
@@ -558,10 +576,37 @@ function SkyStrikeGamePage() {
           }
         }
 
+        // Dramatic break-apart & spiral-down crash animation when jet is destroyed
+        if (phaseRef.current === "crashing") {
+          crashTimer -= dt;
+          playerJet.rotation.z += dt * 7.8;
+          playerJet.rotation.x = THREE.MathUtils.lerp(playerJet.rotation.x, -0.55, 0.08);
+          playerJet.position.y = Math.max(0.25, playerJet.position.y - 5.2 * dt);
+
+          crashSmokeCd -= dt;
+          if (crashSmokeCd <= 0) {
+            crashSmokeCd = 0.05;
+            spawnExplosion(playerJet.position, 0.85, false);
+            const sm = new THREE.Mesh(
+              new THREE.SphereGeometry(0.38, 7, 7),
+              new THREE.MeshBasicMaterial({ color: "#1e293b", transparent: true, opacity: 0.78 })
+            );
+            sm.position.copy(playerJet.position);
+            scene.add(sm);
+            smokeParticles.push({ mesh: sm, age: 0 });
+          }
+
+          if (playerJet.position.y <= 0.35 || crashTimer <= 0) {
+            spawnExplosion(playerJet.position, 2.8, true);
+            playerJet.visible = false;
+            finishCampaign(false);
+          }
+        }
+
         if (phaseRef.current === "playing") {
           const lvl = LEVELS[activeLevelIdx] || LEVELS[0];
           playerJet.position.x = THREE.MathUtils.clamp(playerJet.position.x + inputRef.current.x * 19 * speedMult * dt, -22, 22);
-          playerJet.position.y = THREE.MathUtils.clamp(playerJet.position.y + inputRef.current.y * 12 * speedMult * dt, 1.5, 11.0);
+          playerJet.position.y = THREE.MathUtils.clamp(playerJet.position.y + inputRef.current.y * 12 * speedMult * dt, 0.35, 11.0);
 
           if (rollSpin > 0) {
             const step = Math.min(rollSpin, dt * 11.5);
@@ -658,24 +703,27 @@ function SkyStrikeGamePage() {
           const dmgScale = difficulty === "hard" ? 14 : difficulty === "easy" ? 5 : 9;
           collisionCd = Math.max(0, collisionCd - dt);
 
-          // Ocean surface collision check
-          if (playerJet.position.y <= 0.85 && collisionCd <= 0) {
-            collisionCd = 0.85;
-            spawnExplosion(playerJet.position, 1.8, true);
-            statsRef.current.hp = Math.max(0, statsRef.current.hp - 12);
-            setHp(statsRef.current.hp);
-            playerJet.position.y = 2.0;
-            setKillBanner("WATER IMPACT! PULL UP!");
-            if (statsRef.current.hp <= 0) finishCampaign(false);
+          // Ocean surface crash check
+          if (playerJet.position.y <= 0.65) {
+            triggerPlayerCrash("OCEAN IMPACT — JET CRASHED!");
+          }
+
+          // Mountain island collision check
+          for (const isl of sceneryIslands) {
+            const distXZ = Math.hypot(playerJet.position.x - isl.position.x, playerJet.position.z - isl.position.z);
+            if (distXZ < (isl.userData.hitRadius || 5) && playerJet.position.y < (isl.userData.peakHeight || 4.5)) {
+              triggerPlayerCrash("MOUNTAIN COLLISION — JET DESTROYED!");
+              break;
+            }
           }
 
           for (let ei = enemies.length - 1; ei >= 0; ei -= 1) {
             const e = enemies[ei];
             if (e.type === "sub") {
-              e.phase += dt * 1.1 * lvl.enemySpeed;
-              e.mesh.position.y = Math.sin(e.phase) > -0.65 ? 0.25 : -0.65;
+              e.phase += dt * 1.4 * lvl.enemySpeed;
+              e.mesh.position.y = 0.25 + Math.sin(e.phase) * 0.12;
               e.mesh.position.z += 1.6 * lvl.enemySpeed * dt;
-              if (e.mesh.position.z > 4) e.mesh.position.z = -56;
+              if (e.mesh.position.z > 4) e.mesh.position.z = -50;
             } else if (e.type === "jet" || e.type === "bomber") {
               const spd = (e.type === "bomber" ? 4.5 : 8.2) * lvl.enemySpeed;
               e.mesh.position.x += e.dir * spd * dt;
@@ -713,7 +761,10 @@ function SkyStrikeGamePage() {
                 scene.remove(e.mesh);
                 enemies.splice(ei, 1);
               }
-              if (statsRef.current.hp <= 0) finishCampaign(false);
+              if (statsRef.current.hp <= 0) {
+                triggerPlayerCrash(`DESTROYED BY ${e.label} COLLISION!`);
+                break;
+              }
               continue;
             }
 
@@ -742,7 +793,10 @@ function SkyStrikeGamePage() {
               }
               scene.remove(s.mesh);
               enemyShots.splice(i, 1);
-              if (statsRef.current.hp <= 0) finishCampaign(false);
+              if (statsRef.current.hp <= 0) {
+                triggerPlayerCrash("SHOT DOWN BY ENEMY FIRE!");
+                break;
+              }
               continue;
             }
             if (s.mesh.position.z > 10 || s.mesh.position.y < -1) {
@@ -1133,6 +1187,44 @@ function SkyStrikeGamePage() {
 
                 <Button style={{ width: "100%" }} onClick={phase === "levelup" ? launchNextLevel : startCampaign}>
                   {phase === "levelup" ? `Scramble Jet — Launch Level ${currentLevel.id}` : "Take Off From Alpha Island"}
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {phase === "finished" && (
+            <div style={{
+              position: "absolute", inset: 0, display: "grid", placeItems: "center",
+              background: "linear-gradient(180deg, rgba(15,23,42,0.45) 0%, rgba(15,23,42,0.88) 100%)",
+              padding: "16px", color: "#fff", textAlign: "center",
+            }}>
+              <div style={{
+                width: "min(420px, 100%)", background: "rgba(15, 23, 42, 0.94)",
+                padding: "24px", borderRadius: "18px",
+                border: `2px solid ${hp > 0 ? "#22c55e" : "#ef4444"}`,
+                boxShadow: hp > 0 ? "0 0 28px rgba(34,197,94,0.35)" : "0 0 28px rgba(239,68,68,0.4)",
+              }}>
+                <div style={{ fontSize: "12px", fontWeight: 800, color: hp > 0 ? "#4ade80" : "#f87171", letterSpacing: "0.1em", textTransform: "uppercase" }}>
+                  {hp > 0 ? "MISSION ACCOMPLISHED" : "YOU LOSE — MAYDAY!"}
+                </div>
+                <h2 style={{ margin: "6px 0 8px", fontSize: "26px" }}>
+                  {hp > 0 ? "Campaign Victory!" : "Jet Destroyed!"}
+                </h2>
+                <p style={{ margin: "0 0 16px", fontSize: "13px", color: "#cbd5e1" }}>
+                  {killBanner || (hp > 0 ? "All enemy forces eliminated." : "Your aircraft went down in combat.")}
+                </p>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "8px", marginBottom: "18px", fontSize: "12px" }}>
+                  <div style={{ background: "rgba(30,41,59,0.8)", padding: "8px", borderRadius: "10px" }}>
+                    <div style={{ color: "#94a3b8" }}>Score</div>
+                    <div style={{ fontSize: "18px", fontWeight: 800, color: "#facc15" }}>{score}</div>
+                  </div>
+                  <div style={{ background: "rgba(30,41,59,0.8)", padding: "8px", borderRadius: "10px" }}>
+                    <div style={{ color: "#94a3b8" }}>Levels Cleared</div>
+                    <div style={{ fontSize: "18px", fontWeight: 800, color: "#38bdf8" }}>{summaryMetrics.missionsCleared}</div>
+                  </div>
+                </div>
+                <Button style={{ width: "100%" }} variant={hp > 0 ? "primary" : "danger"} onClick={startCampaign}>
+                  Try Again
                 </Button>
               </div>
             </div>
